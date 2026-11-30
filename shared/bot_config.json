@@ -323,6 +323,9 @@
         "not-he": 483331758046052372,
         "not-she": 483331841923874826,
         "not-they": 508496598309797908,
+        "feminine-terms": 1564177925920522250,
+        "masculine-terms": 1564177609095381012,
+        "neutral-terms": 1564177809125941318,
         "ask-gender": 789703360897875989,
         "female": 119364439244800000,
         "male": 119364552403058688,
@@ -391,6 +394,8 @@
         "amab": 395652766451761154,
         "gnc": 789703449653674034,
         "queer": 1200117826548142170,
+        "dyke": 1534626909072134204,
+        "fag": 1534626741597900924,
         "masc-aligned": 813621389630111754,
         "fem-aligned": 813621580071436328,
         "butch": 1263571695000752148,
@@ -837,7 +842,12 @@
             "queer",
             "detransitioner",
             "transsexual",
-            "unlabeled"
+            "unlabeled",
+            "dyke",
+            "fag",
+            "feminine-terms",
+            "masculine-terms",
+            "neutral-terms"
         ]
     },
     "opt_channels": [
@@ -863,7 +873,34 @@
         "sports-fitness"
     ],
     "cmd_can_add_roles": [
-        
+        "tf-access",
+        "tm-access",
+        "nb-access",
+        "streamer",
+        "over18",
+        "event",
+        "#adulting",
+        "#education",
+        "#automotive",
+        "#cosmetics",
+        "#poc",
+        "#politics",
+        "#covid-19",
+        "#fashion",
+        "#furry",
+        "#gaming",
+        "#neurodivergent",
+        "#non-speaking",
+        "#alterhuman",
+        "#passing-advice",
+        "#pets-animals-nature",
+        "#physical-disabilities",
+        "#plurality",
+        "#plus-size",
+        "#selfies",
+        "#stem",
+        "#philosophy",
+        "#sports-fitness"
     ],
     "ZOEY_DATA": {
         "ZOEY_JOB_TITLES": ["Bakery", "Undercover Operation", "Blacksmithing Store", "Mental Health Institution",
