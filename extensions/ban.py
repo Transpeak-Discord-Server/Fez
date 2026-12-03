@@ -215,7 +215,7 @@ class Ban(commands.Cog):
             await interaction.response.send_message("Cannot send messages here")
             return
 
-        await interaction.response.send_message("Sending...", ephemeral=True)
+        await interaction.response.send_message("Sending...")
 
         await send_split_message_embeds(channel, f"Bans for user: {display_name}", embeds)
 

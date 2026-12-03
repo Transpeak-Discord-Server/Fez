@@ -50,3 +50,17 @@ class Ban:
     reason: str
     timestamp: datetime
     ban_type: BanType
+
+class WarnType(Enum):
+    Hard = "hard"
+    Soft = "soft"
+    Staff = "staff"
+
+@dataclass
+class Warn:
+    warn_id: int
+    user_id: int
+    reason: str
+    issuer_id: int
+    timestamp: datetime
+    warn_type: WarnType
