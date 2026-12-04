@@ -26,6 +26,10 @@ class ModMail(TranspeakBot):
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):
         super().__init__(bot_extensions, intents, **kwargs)
 
+    async def on_ready(self) -> None:
+        await super().on_ready()
+        await self.change_presence(activity=discord.CustomActivity(name="DM to contact staff"))
+
 class Main:
 
     BOT_DIR = Path(__file__).resolve().parent
