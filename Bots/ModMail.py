@@ -22,43 +22,32 @@ from dotenv import load_dotenv
 
 from shared.transpeak_bot import TranspeakBot
 
-class Fez(TranspeakBot):
+class ModMail(TranspeakBot):
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):
         super().__init__(bot_extensions, intents, **kwargs)
 
 class Main:
 
-    FEZ_DIR = Path(__file__).resolve().parent
+    BOT_DIR = Path(__file__).resolve().parent
 
     bot_extensions = [
-        'extensions.staff_commands',
         'extensions.report',
         'extensions.manage_extensions',
         'extensions.contact_staff',
-        'extensions.message_logging',
-        'extensions.ban',
-        'extensions.speak',
-        'extensions.user',
-        'extensions.message_count',
-        'extensions.timeout',
-        'extensions.mentionfind',
-        'extensions.channel',
-        'extensions.roles',
-        'extensions.warn'
     ]
 
     intents = discord.Intents.all()
 
     def run(self) -> None:
-        load_dotenv(dotenv_path=self.FEZ_DIR / '..' / '.env')
+        load_dotenv(dotenv_path=self.BOT_DIR / '..' / '.env')
 
-        token = os.getenv("FEZ_TOKEN")
+        token = os.getenv("MODMAIL_TOKEN")
         if not token:
-            raise ValueError("Fez token not found in .env file.")
+            raise ValueError("ModMail token not found in .env file.")
 
         discord.utils.setup_logging()
 
-        client = Fez(self.bot_extensions, self.intents, help_command=None)
+        client = ModMail(self.bot_extensions, self.intents, help_command=None)
         client.run(token)
 
 if __name__ == "__main__":

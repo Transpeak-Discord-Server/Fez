@@ -47,7 +47,7 @@ class Main:
 
         discord.utils.setup_logging()
 
-        client = TransBot(self.bot_extensions, self.intents, command_prefix='!', help_command=None)
+        client = TransBot(self.bot_extensions, self.intents, help_command=None)
         client.run(token)
 
 if __name__ == "__main__":
