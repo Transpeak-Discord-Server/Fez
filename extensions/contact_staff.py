@@ -276,7 +276,12 @@ class ContactStaff(commands.GroupCog):
         ticket_embed.set_footer(text=f"{ticket_details.user.name} | {ticket_details.user.id}", icon_url=ticket_details.user.display_avatar.url)
 
         await self.ticket_log_channel.send(file=ticket_file, embed=ticket_embed)
-        await ticket_details.user.send(embed=ticket_embed)
+
+        try:
+            await ticket_details.user.send(embed=ticket_embed)
+        except:
+            print("User could not be found when running /close. The user might have left.")
+
         await ticket_details.channel.delete(reason=f"Ticket closed by {interaction.user.name}")
 
         return None
