@@ -6,6 +6,7 @@ Fez and TransBot Discord bots for the Transpeak Discord server.
 ### Windows
 
 Windows users should use WSL and follow the instructions for Linux.
+Running the bots natively is likely to work, but is not supported.
 
 ### Linux
 
@@ -18,7 +19,7 @@ sudo apt install python3-venv
 ```
 2. Clone the repo
 ```shell
-git clone https://github.com/AvenIsHere/Fez.git
+git clone https://github.com/Transpeak-Discord-Server/Fez.git
 cd Fez
 ```
 3. Set up venv
@@ -31,6 +32,7 @@ pip install -r requirements.txt
 ```dotenv
 FEZ_TOKEN= # Fez's token
 TBOT_TOKEN= # TransBot's token
+MODMAIL_TOKEN= # ModMail's token
 BOT_CONFIG= # Path to bot config, relative to shared/
 ```
 5. Create the `private` folder and add all private files to it
@@ -42,11 +44,15 @@ See Private Files below for the required files
    (from the project root)
 * Fez
 ```shell
-python -m Fez.main
+python -m Bots.Fez
 ```
 * TransBot
 ```shell
-python -m TransBot.main
+python -m Bots.TransBot
+```
+* ModMail
+```
+python -m Bots.ModMail
 ```
 7. Hell yeah
 
