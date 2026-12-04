@@ -73,8 +73,8 @@ class Ban(commands.Cog):
         )
         ban_embed.add_field(name="Reason", value=ban_data.reason)
         ban_embed.add_field(name="Ban ID", value=ban_data.ban_id)
-        ban_embed.set_author(name=ban_issuer_str, icon_url=ban_issuer_icon)
-        ban_embed.set_footer(text=ban_user_str, icon_url=ban_user_icon)
+        ban_embed.set_author(name=ban_user_str, icon_url=ban_user_icon)
+        ban_embed.set_footer(text=ban_issuer_str, icon_url=ban_issuer_icon)
 
         return ban_embed
 

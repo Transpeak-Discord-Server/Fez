@@ -15,25 +15,26 @@ from shared.utils.permissions import permission_check, Level
 class Warn(commands.Cog):
 
     warn_msg_channel: discord.TextChannel | None = None
+    staff_warn_msg_channel: discord.TextChannel | None = None
 
     def __init__(self, bot: TranspeakBot):
         self.bot = bot
 
     @staticmethod
-    def warn_embed(warn_id: int, user: discord.User | discord.Member, issuer: discord.User | discord.Member | None, reason: str, timestamp: datetime.datetime, warn_type: WarnType) -> discord.Embed:
+    def warn_embed(warn_id: int, user: discord.User | discord.Member, issuer: discord.User | discord.Member | None, reason: str, timestamp: datetime.datetime, warn_type: WarnType, small: bool = False) -> discord.Embed:
 
         embed_title: str
         embed_colour: discord.Colour
 
         if warn_type == WarnType.Hard:
             embed_title = ":warning: **Hard Warning issued**"
-            embed_colour = discord.Colour.red()
+            embed_colour = discord.Colour.orange()
         elif warn_type == WarnType.Soft:
             embed_title = ":bear::warning: **Soft Warning issued**"
             embed_colour = discord.Colour.orange()
         else:
             embed_title = ":logo_transpeak::warning: **Staff Warning issued**"
-            embed_colour = discord.Colour.red()
+            embed_colour = discord.Colour.orange()
 
         issuer_name: str
         issuer_icon_url: str | None
@@ -45,18 +46,33 @@ class Warn(commands.Cog):
             issuer_icon_url = None
 
         warn_embed = discord.Embed(
-            title=embed_title,
+            title=embed_title if not small else None,
+            description=embed_title if small else None,
             colour=embed_colour,
             timestamp=timestamp
         )
-        warn_embed.add_field(name="Reason", value=reason)
-        warn_embed.add_field(name="Warn ID", value=warn_id)
-        warn_embed.set_author(name=issuer_name, icon_url=issuer_icon_url)
-        warn_embed.set_footer(text=f"{user.display_name} ({user.id})", icon_url=user.display_avatar.url)
+        if not small:
+            warn_embed.add_field(name="Reason", value=reason)
+            warn_embed.add_field(name="Warn ID", value=warn_id)
+        if small:
+            warn_embed.description += (f"\n**Reason:** {reason}\n"  # type: ignore[operator] 
+                                      f"**Warn ID:** {warn_id}")
+        warn_embed.set_footer(text=issuer_name, icon_url=issuer_icon_url)
+        if not small:
+            warn_embed.set_author(name=f"{user.display_name} ({user.id})", icon_url=user.display_avatar.url)
         return warn_embed
 
-    def get_warn_message_channel(self, warn_type: WarnType) -> discord.TextChannel | None:
-        if warn_type == WarnType.Staff: return None
+    def get_staff_warn_channel(self) -> discord.TextChannel:
+        if self.staff_warn_msg_channel is not None: return self.staff_warn_msg_channel
+        staff_warn_msg_channel_id = self.bot.config['ch_id']['#staff-warnings']
+        staff_warn_msg_channel_ = self.bot.get_channel(staff_warn_msg_channel_id)
+        if not isinstance(staff_warn_msg_channel_, discord.TextChannel):
+            raise ValueError("Could not find #staff-warnings from config ID")
+        self.warn_msg_channel = staff_warn_msg_channel_
+        return staff_warn_msg_channel_
+
+    def get_warn_message_channel(self, warn_type: WarnType) -> discord.TextChannel:
+        if warn_type == WarnType.Staff: return self.get_staff_warn_channel()
         if self.warn_msg_channel is not None: return self.warn_msg_channel
         warn_msg_channel_id = self.bot.config['ch_id']['#bans-warnings']
         warn_msg_channel_ = self.bot.get_channel(warn_msg_channel_id)
@@ -150,7 +166,7 @@ class Warn(commands.Cog):
         for warn in warns:
             if warn.warn_type == WarnType.Staff: continue
             warn_issuer = await get_member_or_user(server, self.bot, warn.issuer_id)
-            embed = self.warn_embed(warn.warn_id, user, warn_issuer, warn.reason, warn.timestamp, warn.warn_type)
+            embed = self.warn_embed(warn.warn_id, user, warn_issuer, warn.reason, warn.timestamp, warn.warn_type, True)
             if warn.warn_type == WarnType.Hard:
                 hard_warn_embeds.append(embed)
             elif warn.warn_type == WarnType.Soft:
@@ -185,7 +201,7 @@ class Warn(commands.Cog):
         for warn in warns:
             if warn.warn_type != WarnType.Staff: continue
             warn_issuer = await get_member_or_user(server, self.bot, warn.issuer_id)
-            embed = self.warn_embed(warn.warn_id, user, warn_issuer, warn.reason, warn.timestamp, warn.warn_type)
+            embed = self.warn_embed(warn.warn_id, user, warn_issuer, warn.reason, warn.timestamp, warn.warn_type, True)
             embeds.append(embed)
 
         channel = interaction.channel
