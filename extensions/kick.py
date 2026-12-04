@@ -1,0 +1,58 @@
+import discord
+import datetime
+
+from discord import app_commands
+from discord.ext import commands
+
+from shared.utils.permissions import permission_check, Level
+from shared.utils.misc import get_member_or_user
+from shared.transpeak_bot import TranspeakBot
+from warn import Warn
+
+class Kick(commands.Cog):
+    @staticmethod
+    def kick_embed(user: discord.User, issuer: discord.User | discord.Member | None, reason: str, timestamp: datetime.datetime) -> discord.Embed:
+        embed_title = ":recycle: **Kick issued**"
+        embed_colour = discord.Colour.blue()
+
+        issuer_name: str
+        issuer_icon_url: str | None
+
+        if issuer is not None:
+            issuer_name = f"{issuer.display_name} ({issuer.id})"
+            issuer_icon_url = issuer.display_avatar.url
+
+        else:
+            issuer_name = "Unknown"
+            issuer_icon_url = None
+
+        kick_embed = discord.Embed(
+            title = embed_title,
+            description = embed_title,
+            colour = embed_colour,
+            timestamp = timestamp
+        )
+
+        kick_embed.set_footer(text = issuer_name, icon_url = issuer_icon_url)
+        kick_embed.set_author(name = f"{user.display_name} ({user.id})", icon_url = user.display_avatar.url)
+        kick_embed.add_field(name = "Reason", value = reason)
+
+        return kick_embed
+
+    async def post_kick_message(self, embed: discord.Embed) -> None:
+        channel = Warn.get_warn_message_channel()
+
+        if channel is None: return
+        await channel.send(embed=embed)
+
+    @app_commands.command()
+    @permission_check(Level.STAFF)
+    async def kick(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, reason: str) -> None:
+        await interaction.response.defer(thinking=True)
+
+        timestamp = datetime.datetime.now(tz=datetime.timezone.utc)
+        issuer = interaction.user
+        kick_embed = self.kick_embed(user, issuer, reason, timestamp)
+
+        await self.post_kick_message(kick_embed)
+        await interaction.followup.send(f"Kicked {user.display_name}")
