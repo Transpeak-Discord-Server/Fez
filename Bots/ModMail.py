@@ -13,8 +13,7 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-
-from typing import List, Any
+from typing import Any
 
 import discord
 import os
@@ -23,31 +22,36 @@ from dotenv import load_dotenv
 
 from shared.transpeak_bot import TranspeakBot
 
-
-class TransBot(TranspeakBot):
+class ModMail(TranspeakBot):
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):
         super().__init__(bot_extensions, intents, **kwargs)
 
+    async def on_ready(self) -> None:
+        await super().on_ready()
+        await self.change_presence(activity=discord.CustomActivity(name="DM to contact staff"))
+
 class Main:
 
-    TBOT_DIR = Path(__file__).resolve().parent
+    BOT_DIR = Path(__file__).resolve().parent
 
-    bot_extensions: List[str] = [
-        'extensions.manage_extensions'
+    bot_extensions = [
+        'extensions.report',
+        'extensions.manage_extensions',
+        'extensions.contact_staff',
     ]
 
     intents = discord.Intents.all()
 
     def run(self) -> None:
-        load_dotenv(dotenv_path=self.TBOT_DIR / '..' / '.env')
+        load_dotenv(dotenv_path=self.BOT_DIR / '..' / '.env')
 
-        token = os.getenv("TBOT_TOKEN")
+        token = os.getenv("MODMAIL_TOKEN")
         if not token:
-            raise ValueError("TransBot token not found in .env file.")
+            raise ValueError("ModMail token not found in .env file.")
 
         discord.utils.setup_logging()
 
-        client = TransBot(self.bot_extensions, self.intents, command_prefix='!', help_command=None)
+        client = ModMail(self.bot_extensions, self.intents, help_command=None)
         client.run(token)
 
 if __name__ == "__main__":

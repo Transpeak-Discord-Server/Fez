@@ -13,7 +13,8 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-from typing import Any
+
+from typing import List, Any
 
 import discord
 import os
@@ -22,43 +23,31 @@ from dotenv import load_dotenv
 
 from shared.transpeak_bot import TranspeakBot
 
-class Fez(TranspeakBot):
+
+class TransBot(TranspeakBot):
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):
         super().__init__(bot_extensions, intents, **kwargs)
 
 class Main:
 
-    FEZ_DIR = Path(__file__).resolve().parent
+    TBOT_DIR = Path(__file__).resolve().parent
 
-    bot_extensions = [
-        'extensions.staff_commands',
-        'extensions.report',
-        'extensions.manage_extensions',
-        'extensions.contact_staff',
-        'extensions.message_logging',
-        'extensions.ban',
-        'extensions.speak',
-        'extensions.user',
-        'extensions.message_count',
-        'extensions.timeout',
-        'extensions.mentionfind',
-        'extensions.channel',
-        'extensions.roles',
-        'extensions.warn'
+    bot_extensions: List[str] = [
+        'extensions.manage_extensions'
     ]
 
     intents = discord.Intents.all()
 
     def run(self) -> None:
-        load_dotenv(dotenv_path=self.FEZ_DIR / '..' / '.env')
+        load_dotenv(dotenv_path=self.TBOT_DIR / '..' / '.env')
 
-        token = os.getenv("FEZ_TOKEN")
+        token = os.getenv("TBOT_TOKEN")
         if not token:
-            raise ValueError("Fez token not found in .env file.")
+            raise ValueError("TransBot token not found in .env file.")
 
         discord.utils.setup_logging()
 
-        client = Fez(self.bot_extensions, self.intents, help_command=None)
+        client = TransBot(self.bot_extensions, self.intents, help_command=None)
         client.run(token)
 
 if __name__ == "__main__":
