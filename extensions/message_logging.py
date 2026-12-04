@@ -16,7 +16,7 @@
 
 import discord
 from dataclasses import dataclass
-from discord import TextChannel, DMChannel, GroupChannel
+from discord import TextChannel, DMChannel, GroupChannel, Thread, ForumChannel
 from discord.abc import GuildChannel
 from discord.ext import commands
 
@@ -86,14 +86,18 @@ class MessageLogging(commands.Cog):
             raise ConfigError("Staff Unified not found")
         self.staff_unified = staff_unified
 
-    def log_message_in(self, channel: discord.abc.Messageable) -> discord.TextChannel | None:
+    def log_message_in(self, channel: discord.abc.Messageable | discord.ForumChannel) -> discord.TextChannel | None:
+        if isinstance(channel, Thread):
+            parent_channel = channel.parent
+            if not isinstance(parent_channel, ForumChannel | TextChannel): return None
+            channel = parent_channel
         if isinstance(channel, DMChannel | GroupChannel):
             return self.bot_dms
         if not isinstance(channel, GuildChannel):
             return None
         if channel.id in self.STAFF_CHANNELS:
             return self.staff_unified
-        if isinstance(channel, TextChannel) and (channel.id in self.NSFW_CHANNELS or channel.is_nsfw()):
+        if isinstance(channel, TextChannel | discord.ForumChannel) and (channel.id in self.NSFW_CHANNELS or channel.is_nsfw()):
             return self.unified_nsfw
         if channel.id in self.IGNORED_CHANNELS:
             return None
