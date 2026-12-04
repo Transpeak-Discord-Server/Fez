@@ -19,6 +19,7 @@ from discord import app_commands
 
 from shared.database import data
 from shared.database.UserDAO import UserDAO
+from shared.database.WarnDAO import WarnDAO
 from shared.transpeak_bot import TranspeakBot
 from shared.utils.misc import format_time, require_server, get_week
 from shared.utils.permissions import permission_check, Level
@@ -32,7 +33,7 @@ class UserGroup(app_commands.Group):
         self.name = "user"
 
     @staticmethod
-    async def build_info_embed(server: discord.Guild, user: discord.User | discord.Member, db_data: data.User | None, msg_count_week: int, msg_count_week_previous: int, wl: str | None, sc: str | None) -> discord.Embed:
+    async def build_info_embed(server: discord.Guild, user: discord.User | discord.Member, db_data: data.User | None, msg_count_week: int, msg_count_week_previous: int, wl: str | None, sc: str | None, warns: list[data.Warn]) -> discord.Embed:
         embed_description = (f"{user.mention}\n"
                              f"**Created account:** {format_time(user.created_at, "f")}\n")
         if isinstance(user, discord.Member):
@@ -52,6 +53,15 @@ class UserGroup(app_commands.Group):
             except discord.NotFound:
                 banned = False
             embed_description += f"**Banned:** {"Yes" if banned else "No"}\n"
+
+        hard_warns = 0
+        soft_warns = 0
+        for warn in warns:
+            if warn.warn_type == data.WarnType.Hard: hard_warns += 1
+            if warn.warn_type == data.WarnType.Soft: soft_warns += 1
+
+        embed_description += f"**Warns:** {hard_warns}\n"
+        embed_description += f"**Soft warns:** {soft_warns}\n"
 
         embed = discord.Embed(
             title="User info",
@@ -82,6 +92,8 @@ class UserGroup(app_commands.Group):
         server = await require_server(interaction)
         if not server: return
 
+        await interaction.response.defer(thinking=True)
+
         async with self.bot.database.get_session() as session:
             user_dao = UserDAO(session)
             user_db_info = await user_dao.get_user_info(user.id)
@@ -89,10 +101,12 @@ class UserGroup(app_commands.Group):
             msg_count_previous_week = await user_dao.get_message_count_week(user.id, get_week() - 1)
             wl = await user_dao.get_watchlist(user.id)
             sc = await user_dao.get_special_considerations(user.id)
+            warn_dao = WarnDAO(session)
+            user_warns = await warn_dao.get_warns(user.id)
 
-        embed = await self.build_info_embed(server, user, user_db_info, msg_count_week, msg_count_previous_week, wl, sc)
+        embed = await self.build_info_embed(server, user, user_db_info, msg_count_week, msg_count_previous_week, wl, sc, user_warns)
 
-        await interaction.response.send_message(embed=embed)
+        await interaction.followup.send(embed=embed)
 
     @app_commands.command()
     @permission_check(Level.STAFF)

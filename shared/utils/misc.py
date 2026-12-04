@@ -72,7 +72,7 @@ async def require_server(interaction: discord.Interaction[Any]) -> discord.Guild
 # other
 
 async def send_split_message_embeds(where: discord.abc.Messageable, message: str, embeds: list[discord.Embed], *, max_msg_len: int = 2000, max_embeds: int = 10, message_delims: tuple[str, ...] = ('\n', ' ')) -> list[discord.Message]:
-    num_embed_messages = math.ceil(len(embeds) / max_embeds) * max_embeds
+    num_embed_messages = math.ceil(len(embeds) / max_embeds)
 
     messages: list[discord.Message] = []
 

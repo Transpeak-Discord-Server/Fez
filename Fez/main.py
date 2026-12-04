@@ -43,7 +43,8 @@ class Main:
         'extensions.timeout',
         'extensions.mentionfind',
         'extensions.channel',
-        'extensions.roles'
+        'extensions.roles',
+        'extensions.warn'
     ]
 
     intents = discord.Intents.all()
