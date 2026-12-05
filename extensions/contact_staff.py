@@ -38,7 +38,7 @@ class TicketMessageDetails:
     message: str
 
 
-class ContactStaff(commands.GroupCog):
+class ContactStaff(commands.Cog):
     ticket_channels: list[TextChannel]
     server: Guild
     staff_role: Role
@@ -105,18 +105,10 @@ class ContactStaff(commands.GroupCog):
 
         return await get_member_or_user(server, self.bot, user_id)
 
-    @app_commands.command(name="open-ticket", description="Open a Modmail ticket with staff.")
-    @app_commands.describe(message="Your initial message to staff")
-    async def contact_staff(self, interaction: discord.Interaction[Any], message: str) -> None:
-
-        ticket_name = interaction.user.name
-        if await self.get_ticket_channel(interaction.user) is not None:
-            await interaction.response.send_message(
-                "You already have a ticket open with staff. Please message me in DMs to contact staff!", ephemeral=True)
-            return None
-
+    async def create_modmail_ticket(self, user: discord.User | discord.Member, message: str) -> None:
+        ticket_name = user.name
         channel = await self.server.create_text_channel(name=ticket_name, category=self.ticket_category,
-                                                        topic=f"ModMail Ticket {interaction.user.id} (Please do not change this)")
+                                                        topic=f"ModMail Ticket {user.id} (Please do not change this)")
         self.ticket_channels.append(channel)
 
         await channel.set_permissions(self.staff_role, view_channel=True, send_messages=True)
@@ -127,8 +119,8 @@ class ContactStaff(commands.GroupCog):
             description=message,
             colour=discord.Colour.green()
         )
-        msg_embed.set_author(name=f"{interaction.user.name} ({interaction.user.id})",
-                             icon_url=interaction.user.display_avatar.url)
+        msg_embed.set_author(name=f"{user.name} ({user.id})",
+                             icon_url=user.display_avatar.url)
         await channel.send(self.staff_alert_role.mention, embed=msg_embed)
 
         msg_sent_embed = discord.Embed(
@@ -136,9 +128,22 @@ class ContactStaff(commands.GroupCog):
             description=message,
             colour=discord.Colour.orange()
         )
-        msg_sent_embed.set_author(name=interaction.user.name, icon_url=interaction.user.display_avatar.url)
+        msg_sent_embed.set_author(name=user.name, icon_url=user.display_avatar.url)
 
-        await interaction.user.send("You have opened a ticket, staff will be with you shortly in this DM channel!", embed=msg_sent_embed)
+        await user.send("You have opened a ticket, staff will be with you shortly in this DM channel!",
+                                    embed=msg_sent_embed)
+
+    @app_commands.command(name="open-ticket", description="Open a Modmail ticket with staff.")
+    @app_commands.describe(message="Your initial message to staff")
+    async def contact_staff(self, interaction: discord.Interaction[Any], message: str) -> None:
+
+        if await self.get_ticket_channel(interaction.user) is not None:
+            await interaction.response.send_message(
+                "You already have a ticket open with staff. Please message me in DMs to contact staff!", ephemeral=True)
+            return None
+
+        await self.create_modmail_ticket(interaction.user, message)
+
         await interaction.response.send_message("Ticket opened, check your DMs!", ephemeral=True)
         return None
 
@@ -279,8 +284,8 @@ class ContactStaff(commands.GroupCog):
 
         try:
             await ticket_details.user.send(embed=ticket_embed)
-        except:
-            print("User could not be found when running /close. The user might have left.")
+        except Exception as e:
+            print(f"User could not be found when running /close. The user might have left. Error: {e}")
 
         await ticket_details.channel.delete(reason=f"Ticket closed by {interaction.user.name}")
 
@@ -288,19 +293,20 @@ class ContactStaff(commands.GroupCog):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
+        if message.author == self.bot.user: return
 
         channel = message.channel
-        if not isinstance(channel, DMChannel): return None
+        if not isinstance(channel, DMChannel): return
 
         user = message.author
 
         ticket_channel = await self.get_ticket_channel(user)
-        if ticket_channel is None: return None
+        if ticket_channel is None:
+            await self.create_modmail_ticket(user, message.content)
+            return
 
         await self.send_msg_received(message.content, message.author, ticket_channel)
         await self.send_msg_sent(message.content, message.author, user)
-
-        return None
 
 async def setup(bot: TranspeakBot) -> None:
     await bot.add_cog(ContactStaff(bot))
