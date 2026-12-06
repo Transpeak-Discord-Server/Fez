@@ -40,6 +40,7 @@ class NotInServerError(AppCommandError, CanSendUserError):
 
     def __init__(self, message: str = "This command can only be used within Transpeak."):
         self.user_message = message
+        self.ephemeral = True
 
 
 class ConfigError(CanSendUserError):
@@ -55,6 +56,7 @@ class ConfigError(CanSendUserError):
 class UserPermissionsError(app_commands.CheckFailure, CanSendUserError):
 
     def __init__(self, required_perms: "Level"):
+        self.ephemeral = True
         from shared.utils.permissions import Level
 
         if required_perms == Level.REGISTERED:
