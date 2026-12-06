@@ -25,20 +25,22 @@ if TYPE_CHECKING:
 
 class CanSendUserError(Exception):
     user_message: str
+    ephemeral: bool = False
     async def send(self, interaction: discord.Interaction[Any] | commands.Context[Any]):
         if isinstance(interaction, discord.Interaction):
             if interaction.response.is_done():
-                await interaction.followup.send(self.user_message)
+                await interaction.followup.send(self.user_message, ephemeral=self.ephemeral)
                 return
-            await interaction.response.send_message(self.user_message)
+            await interaction.response.send_message(self.user_message, ephemeral=self.ephemeral)
             return
-        await interaction.reply(self.user_message)
+        await interaction.reply(self.user_message, ephemeral=self.ephemeral)
 
 
 class NotInServerError(AppCommandError, CanSendUserError):
 
     def __init__(self, message: str = "This command can only be used within Transpeak."):
         self.user_message = message
+        self.ephemeral = True
 
 
 class ConfigError(CanSendUserError):
@@ -54,6 +56,7 @@ class ConfigError(CanSendUserError):
 class UserPermissionsError(app_commands.CheckFailure, CanSendUserError):
 
     def __init__(self, required_perms: "Level"):
+        self.ephemeral = True
         from shared.utils.permissions import Level
 
         if required_perms == Level.REGISTERED:
