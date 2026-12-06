@@ -25,14 +25,15 @@ if TYPE_CHECKING:
 
 class CanSendUserError(Exception):
     user_message: str
+    ephemeral: bool = False
     async def send(self, interaction: discord.Interaction[Any] | commands.Context[Any]):
         if isinstance(interaction, discord.Interaction):
             if interaction.response.is_done():
-                await interaction.followup.send(self.user_message)
+                await interaction.followup.send(self.user_message, ephemeral=self.ephemeral)
                 return
-            await interaction.response.send_message(self.user_message)
+            await interaction.response.send_message(self.user_message, ephemeral=self.ephemeral)
             return
-        await interaction.reply(self.user_message)
+        await interaction.reply(self.user_message, ephemeral=self.ephemeral)
 
 
 class NotInServerError(AppCommandError, CanSendUserError):
