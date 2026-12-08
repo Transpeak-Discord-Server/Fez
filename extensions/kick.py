@@ -5,11 +5,15 @@ from discord import app_commands
 from discord.ext import commands
 
 from shared.utils.permissions import permission_check, Level
-from shared.utils.misc import get_member_or_user
+from shared.utils.misc import require_server
 from shared.transpeak_bot import TranspeakBot
-from warn import Warn
 
 class Kick(commands.Cog):
+    kick_msg_channel = discord.TextChannel | None = None
+
+    def __init__(self, bot: TranspeakBot):
+        self.bot = bot
+
     @staticmethod
     def kick_embed(user: discord.User, issuer: discord.User | discord.Member | None, reason: str, timestamp: datetime.datetime) -> discord.Embed:
         embed_title = ":recycle: **Kick issued**"
@@ -40,10 +44,23 @@ class Kick(commands.Cog):
         return kick_embed
 
     async def post_kick_message(self, embed: discord.Embed) -> None:
-        channel = Warn.get_warn_message_channel()
+        channel = self.get_kick_message_channel()
 
         if channel is None: return
         await channel.send(embed=embed)
+
+    async def get_kick_message_channel(self) -> discord.TextChannel:
+        if self.kick_msg_channel is not None: return self.kick_msg_channel
+
+        kick_msg_channel_id = self.bot_config["ch_id"]["#bans-warnings"]
+        kick_msg_channel_ = self.bot.get_channel(kick_msg_channel_id)
+
+        if not isinstance(kick_msg_channel_, discord.TextChannel):
+            raise ValueError("Could not find #bans-warnings from config ID")
+
+        self.kick_msg_channel = kick_msg_channel_
+
+        return kick_msg_channel_
 
     @app_commands.command()
     @permission_check(Level.STAFF)
@@ -53,6 +70,17 @@ class Kick(commands.Cog):
         timestamp = datetime.datetime.now(tz=datetime.timezone.utc)
         issuer = interaction.user
         kick_embed = self.kick_embed(user, issuer, reason, timestamp)
+        server = await require_server(interaction)
+
+        try:
+            await server.kick(user, f"Kicked by {issuer.display_name} ({issuer.id}), reason: {reason}")
+
+        except Exception as e:
+            await interaction.followup.send("Something went wrong. It may be that the user is not a member of the server.", ephemeral=True)
+            print(e)
 
         await self.post_kick_message(kick_embed)
         await interaction.followup.send(f"Kicked {user.display_name}")
+
+async def setup(bot: TranspeakBot) -> None:
+    await bot.add_cog(Kick(bot))
