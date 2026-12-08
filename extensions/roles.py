@@ -92,7 +92,7 @@ class Roles(app_commands.Group):
                              reason=f"/roles add_roles used by {issuer.display_name} ({issuer.id})")
         await interaction.followup.send(
             f"Roles added to {user.display_name}.{f" Could not add: {", ".join(could_not_add)}"  if len(could_not_add) != 0 else ""}",
-            ephemeral = True
+            ephemeral = user.id == issuer.id
         )
 
     def get_user_roles(self, user: discord.Member) -> list[discord.Role]:
@@ -133,7 +133,7 @@ class Roles(app_commands.Group):
         await user.remove_roles(*roles_to_remove, reason=f"/roles remove used by {issuer.display_name} ({issuer.id})")
         await interaction.followup.send(
             f"Roles removed from {user.display_name}.{f"Could not add: {", ".join(could_not_find)}"  if len(could_not_find) != 0 else ""}", 
-            ephemeral = True
+            ephemeral = user.id == issuer.id
         )
 
     @app_commands.command()
@@ -168,9 +168,7 @@ class Roles(app_commands.Group):
         await user.add_roles(*roles_to_add,
                              reason=f"/roles add_roles used by {issuer.display_name} ({issuer.id})")
         await interaction.followup.send(
-            f"Roles added to {user.display_name}.{f" Could not add: {", ".join(could_not_add)}" if len(could_not_add) != 0 else ""}",
-            ephemeral = True,
-        )
+            f"Roles added to {user.display_name}.{f" Could not add: {", ".join(could_not_add)}" if len(could_not_add) != 0 else ""}")
 
     @app_commands.command()
     @permission_check(Level.STAFF)
@@ -186,14 +184,10 @@ class Roles(app_commands.Group):
 
         if len(roles) == 0:
             await interaction.response.send_message(
-                f"Could not find any saved roles for user {user.display_name}", 
-                ephemeral = True,
-            )
+                f"Could not find any saved roles for user {user.display_name}")
             return
 
         await interaction.response.send_message(f"**{user.display_name}'s saved roles:**\n"
-                                                f"{", ".join([role.name for role in roles])}",
-                                                ephemeral=True)
-
+                                                f"{", ".join([role.name for role in roles])}")
 async def setup(bot: TranspeakBot) -> None:
     bot.tree.add_command(Roles(bot))
