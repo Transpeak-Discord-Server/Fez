@@ -75,23 +75,26 @@ class Roles(app_commands.Group):
     async def add(self, interaction: discord.Interaction[TranspeakBot], roles: str, user: discord.Member | None = None) -> None:
         server = await require_server(interaction)
 
-        await interaction.response.defer(thinking=True)
-
         issuer = interaction.user
         assert isinstance(issuer, discord.Member)
 
-        if user is not None and not has_permission(issuer, Level.HELPER):
-            await interaction.followup.send("You do not have permission to set other users' roles!")
+        if user is not None and user.id is not issuer.id and not has_permission(issuer, Level.HELPER):
+            await interaction.response.send_message("You do not have permission to set other users' roles!", ephemeral = True)
             return
 
         if user is None: user = issuer
+        ephemeral = user.id == issuer.id
+
+        await interaction.response.defer(thinking=True, ephemeral=ephemeral)
 
         roles_to_add, could_not_add = self.get_discord_roles(roles, server)
 
         await user.add_roles(*roles_to_add,
                              reason=f"/roles add_roles used by {issuer.display_name} ({issuer.id})")
         await interaction.followup.send(
-            f"Roles added to {user.display_name}.{f" Could not add: {", ".join(could_not_add)}"  if len(could_not_add) != 0 else ""}")
+            f"Roles added to {user.display_name}.{f" Could not add: {", ".join(could_not_add)}"  if len(could_not_add) != 0 else ""}",
+            ephemeral = ephemeral
+        )
 
     def get_user_roles(self, user: discord.Member) -> list[discord.Role]:
         roles: list[discord.Role] = []
@@ -115,21 +118,25 @@ class Roles(app_commands.Group):
     async def remove(self, interaction: discord.Interaction[TranspeakBot], roles: str, user: discord.Member | None = None) -> None:
         server = await require_server(interaction)
 
-        await interaction.response.defer(thinking=True)
-
         issuer = interaction.user
         assert isinstance(issuer, discord.Member)
 
-        if user is not None and not has_permission(issuer, Level.HELPER):
-            await interaction.followup.send("You do not have permission to set other users' roles!")
+        if user is not None and user.id is not issuer.id and not has_permission(issuer, Level.HELPER):
+            await interaction.response.send_message("You do not have permission to set other users' roles!", ephemeral = True)
             return
 
         if user is None: user = issuer
+        ephemeral = user.id == issuer.id
+
+        await interaction.response.defer(thinking=True, ephemeral=ephemeral)
 
         roles_to_remove, could_not_find = self.get_discord_roles(roles, server)
 
         await user.remove_roles(*roles_to_remove, reason=f"/roles remove used by {issuer.display_name} ({issuer.id})")
-        await interaction.followup.send(f"Roles removed from {user.display_name}.{f"Could not add: {", ".join(could_not_find)}"  if len(could_not_find) != 0 else ""}")
+        await interaction.followup.send(
+            f"Roles removed from {user.display_name}.{f"Could not add: {", ".join(could_not_find)}"  if len(could_not_find) != 0 else ""}", 
+            ephemeral = ephemeral
+        )
 
     @app_commands.command()
     @app_commands.describe(roles='The roles to set, separated by spaces and/or commas.')
@@ -178,11 +185,11 @@ class Roles(app_commands.Group):
             roles = await role_dao.get_saved_roles(user.id, server)
 
         if len(roles) == 0:
-            await interaction.response.send_message(f"Could not find any saved roles for user {user.display_name}")
+            await interaction.response.send_message(
+                f"Could not find any saved roles for user {user.display_name}")
             return
 
         await interaction.response.send_message(f"**{user.display_name}'s saved roles:**\n"
                                                 f"{", ".join([role.name for role in roles])}")
-
 async def setup(bot: TranspeakBot) -> None:
     bot.tree.add_command(Roles(bot))
