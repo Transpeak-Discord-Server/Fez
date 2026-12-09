@@ -42,7 +42,8 @@ class Main:
         'extensions.mentionfind',
         'extensions.channel',
         'extensions.roles',
-        'extensions.warn'
+        'extensions.warn',
+        'extensions.kick'
     ]
 
     intents = discord.Intents.all()
