@@ -4,12 +4,11 @@ import datetime
 from discord import app_commands
 from discord.ext import commands
 
-from shared.utils.permissions import permission_check, Level
-from shared.utils.misc import require_server
+from shared.utils.permissions import permission_check, Level, has_permission
 from shared.transpeak_bot import TranspeakBot
 
 class Kick(commands.Cog):
-    kick_msg_channel = discord.TextChannel | None = None
+    kick_msg_channel: discord.TextChannel | None = None
 
     def __init__(self, bot: TranspeakBot):
         self.bot = bot
@@ -32,7 +31,6 @@ class Kick(commands.Cog):
 
         kick_embed = discord.Embed(
             title = embed_title,
-            description = embed_title,
             colour = embed_colour,
             timestamp = timestamp
         )
@@ -43,16 +41,18 @@ class Kick(commands.Cog):
 
         return kick_embed
 
-    async def post_kick_message(self, embed: discord.Embed) -> None:
+    async def post_kick_message(self, kick_embed: discord.Embed) -> None:
         channel = self.get_kick_message_channel()
 
         if channel is None: return
-        await channel.send(embed=embed)
 
-    async def get_kick_message_channel(self) -> discord.TextChannel:
+        await channel.send(embed=kick_embed)
+
+
+    def get_kick_message_channel(self) -> discord.TextChannel:
         if self.kick_msg_channel is not None: return self.kick_msg_channel
 
-        kick_msg_channel_id = self.bot_config["ch_id"]["#bans-warnings"]
+        kick_msg_channel_id = self.bot.config["ch_id"]["#bans-warnings"]
         kick_msg_channel_ = self.bot.get_channel(kick_msg_channel_id)
 
         if not isinstance(kick_msg_channel_, discord.TextChannel):
@@ -67,17 +67,21 @@ class Kick(commands.Cog):
     async def kick(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, reason: str) -> None:
         await interaction.response.defer(thinking=True)
 
+        if isinstance(user, discord.Member) and has_permission(user, Level.STAFF):
+            await interaction.followup.send("You can't kick a staff member")
+            return
+
         timestamp = datetime.datetime.now(tz=datetime.timezone.utc)
         issuer = interaction.user
         kick_embed = self.kick_embed(user, issuer, reason, timestamp)
-        server = await require_server(interaction)
 
         try:
-            await server.kick(user, f"Kicked by {issuer.display_name} ({issuer.id}), reason: {reason}")
+            await user.kick(reason = f"Kicked by {issuer.display_name} ({issuer.id}), reason: {reason}")
 
         except Exception as e:
-            await interaction.followup.send("Something went wrong. It may be that the user is not a member of the server.", ephemeral=True)
             print(e)
+            await interaction.followup.send("Something went wrong. It may be that the user is not a member of the server.")
+            return
 
         await self.post_kick_message(kick_embed)
         await interaction.followup.send(f"Kicked {user.display_name}")
