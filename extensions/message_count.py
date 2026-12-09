@@ -59,13 +59,13 @@ class MessageCount(commands.GroupCog):
             await interaction.response.send_message("User has no message count.")
             return None
 
-        await interaction.response.send_message(f"**{user.display_name}'s message count:** {user_info.message_count}")
+        await interaction.response.send_message(f"**{user.display_name}'s message count:** {user_info.message_count:,}")
         return None
 
     @app_commands.command()
     @permission_check(Level.REGISTERED)
     async def week(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member | None = None) -> None:
-        server = await require_server(interaction)
+        await require_server(interaction)
 
         interaction_user = interaction.user
         if isinstance(interaction_user, discord.User):
@@ -82,7 +82,7 @@ class MessageCount(commands.GroupCog):
             user_dao = UserDAO(session)
             user_info = await user_dao.get_message_count_week(user.id)
 
-        await interaction.response.send_message(f"**{user.display_name}'s message count for this week:** {user_info}")
+        await interaction.response.send_message(f"**{user.display_name}'s message count for this week:** {user_info:,}")
         return None
 
     @app_commands.command()
@@ -91,7 +91,7 @@ class MessageCount(commands.GroupCog):
         async with self.bot.database.get_session() as session:
             user_dao = UserDAO(session)
             await user_dao.set_message_count(user.id, count)
-        await interaction.response.send_message(f"{user.display_name}'s message count set to {count}")
+        await interaction.response.send_message(f"{user.display_name}'s message count set to {count:,}")
 
     def get_ignore_messages_role(self, server: discord.Guild) -> discord.Role:
         if self.ignore_messages_role is not None:
@@ -115,7 +115,7 @@ class MessageCount(commands.GroupCog):
 
         top_10_msg = f"**Top 10 users by message count:**\n"
 
-        for user_data in top_10_users:
+        for x, user_data in enumerate(top_10_users):
             user = await get_member_or_user(server, self.bot, user_data.id)
             if not user: user_name = "Unknown"
             else: user_name = user.display_name
@@ -123,7 +123,7 @@ class MessageCount(commands.GroupCog):
                 its_you = " **<--- You**"
             else:
                 its_you = ""
-            top_10_msg += f"{user_name}: {user_data.message_count}{its_you}\n"
+            top_10_msg += f"**{x + 1}.** {user_name} - {user_data.message_count:,}{its_you}\n"
 
         await interaction.followup.send(top_10_msg)
 
@@ -140,7 +140,7 @@ class MessageCount(commands.GroupCog):
 
         top_10_msg = f"**Top 10 users by message count this week:**\n"
 
-        for user_data in top_10_users:
+        for x, user_data in enumerate(top_10_users):
             user = await get_member_or_user(server, self.bot, user_data.user_id)
             if not user:
                 user_name = "Unknown"
@@ -148,7 +148,7 @@ class MessageCount(commands.GroupCog):
                 user_name = user.display_name
             if user == interaction.user: its_you = " **<--- You**"
             else: its_you = ""
-            top_10_msg += f"{user_name}: {user_data.count}{its_you}\n"
+            top_10_msg += f"**{x + 1}.** {user_name} - {user_data.count:,}{its_you}\n"
 
         await interaction.followup.send(top_10_msg)
 
@@ -208,7 +208,7 @@ class MessageCount(commands.GroupCog):
         await self.check_verified(server, message, user_info)
 
         if user_info.message_count % 1000 == 0 and isinstance(channel, discord.TextChannel | discord.VoiceChannel):
-            await channel.send(f"**:trophy: {message.author.display_name} has reached {user_info.message_count} messages!**")
+            await channel.send(f"**:trophy: {message.author.display_name} has reached {user_info.message_count:,} messages!**")
 
 
 
