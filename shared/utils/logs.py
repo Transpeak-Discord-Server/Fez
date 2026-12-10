@@ -1,0 +1,135 @@
+# Fez/TransBot - A Discord.py bot for Transpeak
+# Copyright (C) 2026 Fez project contributors
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+import discord
+import inspect
+import functools
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from shared.transpeak_bot import TranspeakBot
+
+
+@dataclass
+class LogInfoBuilder:
+    title: str | None = None
+    color: discord.Colour | None = None
+    description: str | None = None
+    fields: list[tuple[str, str]] | None = None
+    target: discord.Member | discord.User | None = None
+
+    def overide_with(self, other: "LogInfoBuilder"):
+        self.color = other.color if self.color is None else self.color
+        self.title = other.title if self.title is None else self.title
+        self.description = (
+            other.description if self.description is None else self.description
+        )
+        self.fields = other.fields if self.fields is None else self.fields
+        self.target = other.target if self.target is None else self.target
+
+
+class LogInfo:
+    title: str | None
+    color: discord.Colour
+    description: str | None
+    fields: list[tuple[str, str]]
+    target: discord.User | discord.Member | None
+
+    def __init__(self, config: LogInfoBuilder):
+        self.title = config.title
+        self.color = config.color or discord.Colour.blurple()
+        self.description = config.description
+        self.fields = config.fields or []
+        self.target = config.target
+
+    def create_embed(self) -> discord.Embed:
+        embed = discord.Embed(
+            title=self.title,
+            colour=self.color,
+            description=self.description,
+            timestamp=discord.utils.utcnow(),
+        )
+        for name, value in self.fields:
+            embed.add_field(name=name, value=value)
+
+        if self.target is not None:
+            embed.set_author(
+                name=f"{self.target.display_name} ({self.target.id})",
+                icon_url=self.target.display_avatar,
+            )
+
+        return embed
+
+
+def action_log(
+    channel_name: str,
+    color: discord.Colour | None = None,
+    title: str | None = None,
+    description: str | None = None,
+    field_map: list[tuple[str, str]] | None = None,
+    target_field: str | None = None,
+    interaction_field: str = "interaction",
+):
+    log_info = LogInfoBuilder(
+        color=color,
+        title=title,
+        description=description,
+    )
+
+    def decorator(func):
+        signature = inspect.signature(func)
+
+        @functools.wraps(func)
+        async def wrapper(*args, **kwargs):
+            bound_args = signature.bind(*args, **kwargs)
+            bound_args.apply_defaults()
+
+            interaction = bound_args.arguments[interaction_field]
+
+            if field_map is not None:
+                log_info.fields = []
+                for name, arg in field_map:
+                    value = bound_args.arguments.get(arg)
+                    if value is not None:
+                        log_info.fields.append((name, value))
+
+            log_info.target = (
+                None
+                if target_field is None
+                else bound_args.arguments.get(target_field)
+                if target_field is not None
+                else None
+            )
+
+            custom_info: LogInfoBuilder | None = await func(*args, **kwargs)
+            if custom_info is not None:
+                log_info.overide_with(custom_info)
+
+            log_config = LogInfo(log_info)
+            embed = log_config.create_embed()
+            embed.set_footer(
+                text=f"{interaction.user.display_name} ({interaction.user.id})",
+                icon_url=interaction.user.display_avatar,
+            )
+
+            bot: TranspeakBot = interaction.client
+            channel_id = bot.config["ch_id"][channel_name]
+            channel = bot.get_channel(channel_id)
+            assert isinstance(channel, discord.abc.Messageable)
+            await channel.send(embed=embed)
+
+        return wrapper
+
+    return decorator
