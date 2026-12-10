@@ -17,8 +17,7 @@
 import discord
 import inspect
 import functools
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from shared.transpeak_bot import TranspeakBot
 
 
@@ -27,7 +26,7 @@ class LogInfoBuilder:
     title: str | None = None
     color: discord.Colour | None = None
     description: str | None = None
-    fields: list[tuple[str, str]] | None = None
+    fields: dict[str, str | None] | None = None
     target: discord.Member | discord.User | None = None
     silent: bool = False
 
@@ -37,7 +36,11 @@ class LogInfoBuilder:
         self.description = (
             other.description if self.description is None else self.description
         )
-        self.fields = other.fields if self.fields is None else self.fields
+        if self.fields is None and other.fields is not None:
+            self.fields = other.fields
+        if self.fields is not None and other.fields is not None:
+            self.fields = self.fields | other.fields
+
         self.target = other.target if self.target is None else self.target
         self.silent = self.silent or other.silent
 
@@ -46,7 +49,7 @@ class LogInfo:
     title: str | None
     color: discord.Colour
     description: str | None
-    fields: list[tuple[str, str]]
+    fields: dict[str, str | None]
     target: discord.User | discord.Member | None
     silent: bool
 
@@ -54,7 +57,7 @@ class LogInfo:
         self.title = config.title
         self.color = config.color or discord.Colour.blurple()
         self.description = config.description
-        self.fields = config.fields or []
+        self.fields = config.fields or {}
         self.target = config.target
         self.silent = config.silent
 
@@ -66,7 +69,8 @@ class LogInfo:
             timestamp=discord.utils.utcnow(),
         )
         for name, value in self.fields:
-            embed.add_field(name=name, value=value)
+            if value is not None:
+                embed.add_field(name=name, value=value)
 
         if self.target is not None:
             embed.set_author(
@@ -82,7 +86,7 @@ def action_log(
     color: discord.Colour | None = None,
     title: str | None = None,
     description: str | None = None,
-    field_map: list[tuple[str, str]] | None = None,
+    field_map: dict[str, str] | None = None,
     target_field: str | None = None,
     interaction_field: str = "interaction",
 ):
@@ -103,11 +107,10 @@ def action_log(
             interaction = bound_args.arguments[interaction_field]
 
             if field_map is not None:
-                log_info.fields = []
+                log_info.fields = {}
                 for name, arg in field_map:
                     value = bound_args.arguments.get(arg)
-                    if value is not None:
-                        log_info.fields.append((name, value))
+                    log_info.fields[name] = value
 
             log_info.target = (
                 None
