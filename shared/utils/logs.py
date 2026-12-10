@@ -13,6 +13,7 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
+from __future__ import annotations
 
 import discord
 import inspect
@@ -30,7 +31,7 @@ class LogInfoBuilder:
     target: discord.Member | discord.User | None = None
     silent: bool = False
 
-    def override_with(self, other: "LogInfoBuilder"):
+    def override_with(self, other: LogInfoBuilder):
         self.color = other.color if self.color is None else self.color
         self.title = other.title if self.title is None else self.title
         self.description = (
