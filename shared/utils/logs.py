@@ -69,7 +69,7 @@ class LogInfo:
             description=self.description,
             timestamp=discord.utils.utcnow(),
         )
-        for name, value in self.fields:
+        for name, value in self.fields.items():
             if value is not None:
                 embed.add_field(name=name, value=value)
 
@@ -98,10 +98,11 @@ def action_log(
     )
 
     def decorator(func):
-        signature = inspect.signature(func)
-
         @functools.wraps(func)
         async def wrapper(*args, **kwargs):
+            custom_info: LogInfoBuilder | None = await func(*args, **kwargs)
+
+            signature = inspect.signature(func)
             bound_args = signature.bind(*args, **kwargs)
             bound_args.apply_defaults()
 
@@ -109,7 +110,7 @@ def action_log(
 
             if field_map is not None:
                 log_info.fields = {}
-                for name, arg in field_map:
+                for name, arg in field_map.items():
                     value = bound_args.arguments.get(arg)
                     log_info.fields[name] = value
 
@@ -121,7 +122,6 @@ def action_log(
                 else None
             )
 
-            custom_info: LogInfoBuilder | None = await func(*args, **kwargs)
             if custom_info is not None:
                 log_info.override_with(custom_info)
 
