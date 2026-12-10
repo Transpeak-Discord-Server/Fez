@@ -29,6 +29,7 @@ class LogInfoBuilder:
     description: str | None = None
     fields: list[tuple[str, str]] | None = None
     target: discord.Member | discord.User | None = None
+    silent: bool = False
 
     def overide_with(self, other: "LogInfoBuilder"):
         self.color = other.color if self.color is None else self.color
@@ -38,6 +39,7 @@ class LogInfoBuilder:
         )
         self.fields = other.fields if self.fields is None else self.fields
         self.target = other.target if self.target is None else self.target
+        self.silent = self.silent or other.silent
 
 
 class LogInfo:
@@ -46,6 +48,7 @@ class LogInfo:
     description: str | None
     fields: list[tuple[str, str]]
     target: discord.User | discord.Member | None
+    silent: bool
 
     def __init__(self, config: LogInfoBuilder):
         self.title = config.title
@@ -53,6 +56,7 @@ class LogInfo:
         self.description = config.description
         self.fields = config.fields or []
         self.target = config.target
+        self.silent = config.silent
 
     def create_embed(self) -> discord.Embed:
         embed = discord.Embed(
@@ -118,17 +122,18 @@ def action_log(
                 log_info.overide_with(custom_info)
 
             log_config = LogInfo(log_info)
-            embed = log_config.create_embed()
-            embed.set_footer(
-                text=f"{interaction.user.display_name} ({interaction.user.id})",
-                icon_url=interaction.user.display_avatar,
-            )
+            if not log_config.silent:
+                embed = log_config.create_embed()
+                embed.set_footer(
+                    text=f"{interaction.user.display_name} ({interaction.user.id})",
+                    icon_url=interaction.user.display_avatar,
+                )
 
-            bot: TranspeakBot = interaction.client
-            channel_id = bot.config["ch_id"][channel_name]
-            channel = bot.get_channel(channel_id)
-            assert isinstance(channel, discord.abc.Messageable)
-            await channel.send(embed=embed)
+                bot: TranspeakBot = interaction.client
+                channel_id = bot.config["ch_id"][channel_name]
+                channel = bot.get_channel(channel_id)
+                assert isinstance(channel, discord.abc.Messageable)
+                await channel.send(embed=embed)
 
         return wrapper
 
