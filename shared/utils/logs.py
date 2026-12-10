@@ -30,7 +30,7 @@ class LogInfoBuilder:
     target: discord.Member | discord.User | None = None
     silent: bool = False
 
-    def overide_with(self, other: "LogInfoBuilder"):
+    def override_with(self, other: "LogInfoBuilder"):
         self.color = other.color if self.color is None else self.color
         self.title = other.title if self.title is None else self.title
         self.description = (
@@ -122,7 +122,7 @@ def action_log(
 
             custom_info: LogInfoBuilder | None = await func(*args, **kwargs)
             if custom_info is not None:
-                log_info.overide_with(custom_info)
+                log_info.override_with(custom_info)
 
             log_config = LogInfo(log_info)
             if not log_config.silent:
