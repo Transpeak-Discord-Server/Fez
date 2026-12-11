@@ -43,7 +43,8 @@ class Main:
         'extensions.channel',
         'extensions.roles',
         'extensions.warn',
-        'extensions.kick'
+        'extensions.kick',
+        'extensions.optin'
     ]
 
     intents = discord.Intents.all()
