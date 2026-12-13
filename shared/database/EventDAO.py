@@ -54,7 +54,7 @@ class EventDAO:
     # returns the first in the list
     async def get_past_event(self, event_type: data.EventType) -> data.Event | None:
         event_select = select(tables.Event).where(tables.Event.fire_time <= datetime.now(tz=timezone.utc)).where(tables.Event.type == self.data_to_db_enum[event_type])
-        event = (await self.session.execute(event_select)).scalar_one_or_none()
+        event = (await self.session.execute(event_select)).scalar()
         if event is None: return None
         return self.db_to_data_event(event)
 
