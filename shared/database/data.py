@@ -17,7 +17,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Optional, Any
 
 
 @dataclass
@@ -64,3 +64,16 @@ class Warn:
     issuer_id: int
     timestamp: datetime
     warn_type: WarnType
+
+class EventType(Enum):
+    Reminder = "reminder"
+    StaffReminder = "staff_reminder"
+    SelfiesRefresh = "selfies_refresh"
+    TempBanExpiry = "temp_ban_expiry"
+
+@dataclass
+class Event:
+    id: int
+    fire_time: datetime
+    type: EventType
+    data: dict[Any, Any]
