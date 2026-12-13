@@ -13,6 +13,15 @@ class Optin(commands.Cog):
     def __init__(self, bot: TranspeakBot):
         self.bot = bot
 
+    def get_roles_channel(self) -> discord.TextChannel:
+        channel_id = self.bot.config["ch_id"]["#roles"]
+        channel = self.bot.get_channel(channel_id)
+
+        if not isinstance(channel, discord.TextChannel):
+            raise ValueError(f"Could not find the text channel for #roles")
+
+        return channel
+
     async def post_optin_embed(self, channel: discord.TextChannel, server: discord.Guild) -> None:
         embed_title = "Opt into channels"
         embed_colour = discord.Colour.green()
@@ -30,8 +39,9 @@ class Optin(commands.Cog):
     @permission_check(Level.LEAD)
     async def post_optin_info(self, interaction: discord.Interaction[TranspeakBot]) -> None:
         server = await require_server(interaction)
+        roles_channel = self.get_roles_channel()
 
-        await self.post_optin_embed(interaction.channel, server)
+        await self.post_optin_embed(roles_channel, server)
         await interaction.response.send_message("Optin embed posted", ephemeral=True)
 
 class UserOptin(ui.View):
@@ -59,7 +69,7 @@ class UserOptin(ui.View):
 
         return role
 
-    @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1)
+    @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1, custom_id="optin")
     async def optin(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
         member = interaction.user
 
@@ -72,6 +82,11 @@ class UserOptin(ui.View):
 
         for role in select.values:
             roles_to_add.append(self.get_role(role))
+
+        regular_only = ["passing-advice", "fashion", "cosmetics"]
+
+        if any(regular_only) in roles_to_add and not has_permission(member, Level.REGULAR):
+            await interaction.followup.send("You need to be a regular to opt into this") # Add more info later pls
 
         await member.add_roles(*roles_to_add, reason = f"{member} opted into {selected}")
 
