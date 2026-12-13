@@ -40,17 +40,24 @@ class UserOptin(ui.View):
         self.bot = bot
         self.server = server
 
-        self.get_options()
+        self.set_options()
 
         self.optin.options = options
         self.optin.max_values = len(options)
 
-    def get_options(self) -> None:
+    def set_options(self) -> None:
         opt_channels = self.bot.config["opt_channels"]
 
         for channel in opt_channels:
             option = discord.SelectOption(label=channel)
             options.append(option)
+
+    def get_role(self, role_name: str) -> discord.Role:
+        role_ids = self.bot.config["rl_id"]
+        id = role_ids[f"#{role_name}"]
+        role = self.server.get_role(id)
+
+        return role
 
     @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1)
     async def optin(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
@@ -61,6 +68,12 @@ class UserOptin(ui.View):
             return
 
         selected = ", ".join(x for x in select.values)
+        roles_to_add = []
+
+        for role in select.values:
+            roles_to_add.append(self.get_role(role))
+
+        await member.add_roles(*roles_to_add, reason = f"{member} opted into {selected}")
 
         await interaction.response.send_message(f"You opted into {selected}", ephemeral=True)
         return
