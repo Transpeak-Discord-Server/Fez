@@ -7,7 +7,7 @@ from shared.utils.permissions import permission_check, Level, has_permission
 from shared.transpeak_bot import TranspeakBot
 from shared.utils.misc import require_server
 
-options: list[discord.SelectDefaultValue.from_role] = []
+options: list[discord.SelectOption] = []
 
 class Optin(commands.Cog):
     def __init__(self, bot: TranspeakBot):
@@ -23,10 +23,7 @@ class Optin(commands.Cog):
             description = "Opt into channels by picking them from the list below!"
         )
 
-        user_optin = UserOptin(self.bot, server)
-        user_optin.get_roles()
-
-        await channel.send(embed = optin_embed, view = user_optin)
+        await channel.send(embed = optin_embed, view = UserOptin(self.bot, server))
         return
 
     @app_commands.command()
@@ -43,34 +40,27 @@ class UserOptin(ui.View):
         self.bot = bot
         self.server = server
 
-    def get_roles(self) -> None:
+        self.get_options()
+
+        self.optin.options = options
+        self.optin.max_values = len(options)
+
+    def get_options(self) -> None:
         opt_channels = self.bot.config["opt_channels"]
-        role_ids = self.bot.config["rl_id"]
 
         for channel in opt_channels:
-            try:
-                role_id = role_ids[f"#{channel}"]
-                role = self.server.get_role(role_id)
+            option = discord.SelectOption(label=channel)
+            options.append(option)
 
-                if role != None: options.append(role)
-
-            except Exception as e:
-                print(e)
-
-        for role in options:
-            print(role)
-
-    @discord.ui.select(cls=ui.RoleSelect, placeholder="Pick an option", default_values = options, max_values = 25)
-    async def optin(self, interaction: discord.Interaction[commands.Bot], select: ui.RoleSelect) -> None:
+    @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1)
+    async def optin(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
         member = interaction.user
 
         if not isinstance(member, discord.Member):
             await interaction.response.send_message("Something went wrong. Please try again or contact a member of staff.", ephemeral=True)
             return
 
-        selected = ", ".join(x.name for x in select.values)
-
-        print(select.default_values)
+        selected = ", ".join(x for x in select.values)
 
         await interaction.response.send_message(f"You opted into {selected}", ephemeral=True)
         return
