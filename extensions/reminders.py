@@ -175,7 +175,7 @@ class Reminder(commands.Cog):
         text_embed = discord.Embed(description=text)
         await channel.send(f"{user.mention}, a reminder for you:", embed=text_embed)
 
-    @tasks.loop(minutes=1)
+    @tasks.loop(seconds=10)
     async def check_reminders(self) -> None:
         async with self.bot.database.get_session() as session:
             event_dao = EventDAO(session)
