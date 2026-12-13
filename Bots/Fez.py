@@ -44,7 +44,8 @@ class Main:
         'extensions.roles',
         'extensions.warn',
         'extensions.kick',
-        'extensions.venting_void'
+        'extensions.venting_void',
+        'extensions.reminders'
     ]
 
     intents = discord.Intents.all()
