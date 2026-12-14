@@ -87,7 +87,7 @@ class Warn(commands.Cog):
         if not isinstance(staff_warn_msg_channel_, discord.TextChannel):
             raise ConfigError("Could not find #staff-warnings from config ID")
 
-        self.warn_msg_channel = staff_warn_msg_channel_
+        self.staff_warn_msg_channel = staff_warn_msg_channel_
         return staff_warn_msg_channel_
 
     def get_warn_message_channel(self, warn_type: WarnType) -> discord.TextChannel:
