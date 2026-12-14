@@ -20,6 +20,7 @@ import datetime
 from discord import app_commands
 from discord.ext import commands
 
+from shared.utils.errors import ConfigError
 from shared.utils.permissions import permission_check, Level, has_permission
 from shared.transpeak_bot import TranspeakBot
 
@@ -69,7 +70,7 @@ class Kick(commands.Cog):
         kick_msg_channel_ = self.bot.get_channel(kick_msg_channel_id)
 
         if not isinstance(kick_msg_channel_, discord.TextChannel):
-            raise ValueError("Could not find #bans-warnings from config ID")
+            raise ConfigError("Could not find #bans-warnings from config ID")
 
         self.kick_msg_channel = kick_msg_channel_
 

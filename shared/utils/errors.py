@@ -13,14 +13,12 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import discord
 from discord import app_commands
 from discord.app_commands import AppCommandError
 from discord.ext import commands
-
-from shared.transpeak_bot import TranspeakBot
 
 if TYPE_CHECKING:
     from shared.utils.permissions import Level
@@ -44,9 +42,6 @@ class ConfigError(SendUserError):
         self.user_message = "Something went wrong with the bot! Please report this error to a staff member."
         super().__init__(message)
 
-    def __str__(self) -> str:
-        return f"ConfigError: {self.user_message}"
-
 
 class UserPermissionsError(app_commands.CheckFailure, SendUserError):
 
@@ -64,7 +59,7 @@ class UserPermissionsError(app_commands.CheckFailure, SendUserError):
 
 ### Error handlers ###
 
-async def send_user_error(error: SendUserError, interaction: discord.Interaction[TranspeakBot] | commands.Context[TranspeakBot]) -> None:
+async def send_user_error(error: SendUserError, interaction: discord.Interaction[Any] | commands.Context[Any]) -> None:
     if isinstance(interaction, discord.Interaction):
         if interaction.response.is_done():
             await interaction.followup.send(error.user_message, ephemeral=error.ephemeral)
@@ -73,15 +68,15 @@ async def send_user_error(error: SendUserError, interaction: discord.Interaction
         return
     await interaction.reply(error.user_message)
 
-async def tree_error(interaction: discord.Interaction[TranspeakBot], error: Exception) -> None:
-    if isinstance(error, commands.CommandInvokeError):
+async def tree_error(interaction: discord.Interaction[Any], error: Exception) -> None:
+    if isinstance(error, app_commands.CommandInvokeError):
         error = error.original
     if isinstance(error, SendUserError):
         await send_user_error(error, interaction)
     print(error)
 
-async def command_error(ctx: commands.Context[TranspeakBot], error: Exception) -> None:
-    if isinstance(error, app_commands.CommandInvokeError):
+async def command_error(ctx: commands.Context[Any], error: Exception) -> None:
+    if isinstance(error, commands.CommandInvokeError):
         error = error.original
     if isinstance(error, commands.CommandNotFound):
         return
