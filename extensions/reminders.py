@@ -132,6 +132,7 @@ class Reminder(commands.Cog):
         async with self.bot.database.get_session() as session:
             event_dao = EventDAO(session)
             reminders = await event_dao.get_events_with_dict_vals({"user_id": user.id}, event_type=EventType.Reminder)
+            reminders.extend((await event_dao.get_events_with_dict_vals({"user_id": str(user.id)}, event_type=EventType.Reminder)))
 
         embed_text = ""
         for reminder in reminders:
