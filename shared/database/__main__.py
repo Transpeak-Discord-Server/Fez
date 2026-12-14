@@ -23,8 +23,6 @@ from dotenv import load_dotenv
 from sqlalchemy import URL
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine, async_sessionmaker, AsyncSession
 
-from shared.database.BanDAO import BanDAO
-
 
 class Database:
 

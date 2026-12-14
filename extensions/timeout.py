@@ -23,6 +23,7 @@ from discord.ext import commands
 
 from shared.database.RoleDAO import RoleDAO
 from shared.transpeak_bot import TranspeakBot
+from shared.utils.errors import ConfigError
 from shared.utils.misc import require_server
 from shared.utils.permissions import permission_check, Level, has_permission
 
@@ -50,9 +51,9 @@ class Timeout(commands.Cog):
             return
 
         if not timeout_role:
-            raise ValueError("Could not get timeout role from config ID")
+            raise ConfigError("Could not get timeout role from config ID")
         if not isinstance(timeout_category, discord.CategoryChannel):
-            raise ValueError("Could not get timeout category from config ID")
+            raise ConfigError("Could not get timeout category from config ID")
 
         bot_role = server.get_role(self.bot.config['rl_id']['/'])
         lead_mod_role = server.get_role(self.bot.config['rl_id']['+'])
@@ -61,7 +62,7 @@ class Timeout(commands.Cog):
         helper_role = server.get_role(self.bot.config['rl_id']['helper'])
 
         if bot_role is None or lead_mod_role is None or mod_role is None or staff_role is None or helper_role is None:
-            raise ValueError("Could not find one or more roles from config IDs")
+            raise ConfigError("Could not find one or more roles from config IDs")
 
         channel_overwrites: dict[discord.Role | discord.Member | discord.Object, discord.PermissionOverwrite] = {
             server.default_role: discord.PermissionOverwrite(view_channel=False),
@@ -102,7 +103,7 @@ class Timeout(commands.Cog):
         timeout_channel_name = f'timeout-{user.id}'
         timeout_category = server.get_channel(self.timeout_category_id)
         if not isinstance(timeout_category, discord.CategoryChannel):
-            raise ValueError("Could not get timeout category from config ID")
+            raise ConfigError("Could not get timeout category from config ID")
 
         timeout_channels = timeout_category.channels
         for channel in timeout_channels:
@@ -113,7 +114,7 @@ class Timeout(commands.Cog):
     async def remove_timeout(self, user: discord.Member, server: discord.Guild, interaction: discord.Interaction[TranspeakBot]) -> None:
         timeout_role = server.get_role(self.timeout_role_id)
         if not timeout_role:
-            raise ValueError("Could not get timeout role from config ID")
+            raise ConfigError("Could not get timeout role from config ID")
 
         timeout_channel = self.find_timeout_channel(user, server)
         if not timeout_channel:
@@ -136,7 +137,7 @@ class Timeout(commands.Cog):
         staff_alert_role = server.get_role(self.bot.config['rl_id']['staff-alert'])
 
         if lead_mod_role is None or mod_role is None or staff_role is None or helper_role is None or staff_alert_role is None:
-            raise ValueError("Could not find one or more roles from config IDs")
+            raise ConfigError("Could not find one or more roles from config IDs")
 
         await timeout_channel.set_permissions(user, overwrite=None)
         await timeout_channel.set_permissions(lead_mod_role, overwrite=discord.PermissionOverwrite(view_channel=True,send_messages=False))

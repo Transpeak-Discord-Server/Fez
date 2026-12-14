@@ -27,6 +27,7 @@ from shared.database.BanDAO import BanDAO
 from shared.database.UserDAO import UserDAO
 from shared.database.data import BanType
 from shared.transpeak_bot import TranspeakBot
+from shared.utils.errors import ConfigError
 from shared.utils.misc import require_server, get_member_or_user, send_split_message_embeds
 from shared.utils.permissions import Level, permission_check, has_permission
 
@@ -130,10 +131,12 @@ class Ban(commands.Cog):
 
     def get_ban_message_channel(self) -> discord.TextChannel:
         if self.ban_msg_channel is not None: return self.ban_msg_channel
+
         ban_msg_channel_id = self.bot.config['ch_id']['#bans-warnings']
         ban_msg_channel_ = self.bot.get_channel(ban_msg_channel_id)
         if not isinstance(ban_msg_channel_, discord.TextChannel):
-            raise ValueError("Could not find #bans-warnings from config ID")
+            raise ConfigError("Could not find #bans-warnings from config ID")
+
         self.ban_msg_channel = ban_msg_channel_
         return ban_msg_channel_
 

@@ -38,7 +38,7 @@ class MessageCount(commands.GroupCog):
     @app_commands.command()
     @permission_check(Level.REGISTERED)
     async def get(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member | None = None) -> None:
-        server = await require_server(interaction)
+        await require_server(interaction)
 
         interaction_user = interaction.user
         if isinstance(interaction_user, discord.User):

@@ -30,7 +30,7 @@ class Kick(commands.Cog):
         self.bot = bot
 
     @staticmethod
-    def kick_embed(user: discord.User, issuer: discord.User | discord.Member | None, reason: str, timestamp: datetime.datetime) -> discord.Embed:
+    def kick_embed(user: discord.Member, issuer: discord.User | discord.Member | None, reason: str, timestamp: datetime.datetime) -> discord.Embed:
         embed_title = ":recycle: **Kick issued**"
         embed_colour = discord.Colour.blue()
 
@@ -59,9 +59,6 @@ class Kick(commands.Cog):
 
     async def post_kick_message(self, kick_embed: discord.Embed) -> None:
         channel = self.get_kick_message_channel()
-
-        if channel is None: return
-
         await channel.send(embed=kick_embed)
 
 
@@ -80,7 +77,7 @@ class Kick(commands.Cog):
 
     @app_commands.command()
     @permission_check(Level.STAFF)
-    async def kick(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, reason: str) -> None:
+    async def kick(self, interaction: discord.Interaction[TranspeakBot], user: discord.Member, reason: str) -> None:
         await interaction.response.defer(thinking=True)
 
         if isinstance(user, discord.Member) and has_permission(user, Level.STAFF):

@@ -13,47 +13,42 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 import discord
 from discord import app_commands
 from discord.app_commands import AppCommandError
 from discord.ext import commands
 
+from shared.transpeak_bot import TranspeakBot
+
 if TYPE_CHECKING:
     from shared.utils.permissions import Level
 
-class CanSendUserError(Exception):
+class SendUserError(Exception):
     user_message: str
     ephemeral: bool = False
-    async def send(self, interaction: discord.Interaction[Any] | commands.Context[Any]):
-        if isinstance(interaction, discord.Interaction):
-            if interaction.response.is_done():
-                await interaction.followup.send(self.user_message, ephemeral=self.ephemeral)
-                return
-            await interaction.response.send_message(self.user_message, ephemeral=self.ephemeral)
-            return
-        await interaction.reply(self.user_message, ephemeral=self.ephemeral)
 
 
-class NotInServerError(AppCommandError, CanSendUserError):
+class NotInServerError(AppCommandError, SendUserError):
 
     def __init__(self, message: str = "This command can only be used within Transpeak."):
         self.user_message = message
         self.ephemeral = True
+        super().__init__(message)
 
 
-class ConfigError(CanSendUserError):
+class ConfigError(SendUserError):
 
     def __init__(self, message: str = "Invalid bot config"):
-        self.user_message = message
+        self.user_message = "Something went wrong with the bot! Please report this error to a staff member."
         super().__init__(message)
 
     def __str__(self) -> str:
         return f"ConfigError: {self.user_message}"
 
 
-class UserPermissionsError(app_commands.CheckFailure, CanSendUserError):
+class UserPermissionsError(app_commands.CheckFailure, SendUserError):
 
     def __init__(self, required_perms: "Level"):
         self.ephemeral = True
@@ -69,18 +64,27 @@ class UserPermissionsError(app_commands.CheckFailure, CanSendUserError):
 
 ### Error handlers ###
 
-async def tree_error(interaction: discord.Interaction[Any], error: Exception) -> None:
+async def send_user_error(error: SendUserError, interaction: discord.Interaction[TranspeakBot] | commands.Context[TranspeakBot]) -> None:
+    if isinstance(interaction, discord.Interaction):
+        if interaction.response.is_done():
+            await interaction.followup.send(error.user_message, ephemeral=error.ephemeral)
+            return
+        await interaction.response.send_message(error.user_message, ephemeral=error.ephemeral)
+        return
+    await interaction.reply(error.user_message)
+
+async def tree_error(interaction: discord.Interaction[TranspeakBot], error: Exception) -> None:
     if isinstance(error, commands.CommandInvokeError):
         error = error.original
-    if isinstance(error, CanSendUserError):
-        await error.send(interaction)
+    if isinstance(error, SendUserError):
+        await send_user_error(error, interaction)
     print(error)
 
-async def command_error(ctx: commands.Context[Any], error: Exception) -> None:
+async def command_error(ctx: commands.Context[TranspeakBot], error: Exception) -> None:
     if isinstance(error, app_commands.CommandInvokeError):
         error = error.original
     if isinstance(error, commands.CommandNotFound):
         return
-    if isinstance(error, CanSendUserError):
-        await error.send(ctx)
+    if isinstance(error, SendUserError):
+        await send_user_error(error, ctx)
     print(error)
