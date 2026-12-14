@@ -39,9 +39,9 @@ class Database:
             try:
                 yield session
                 await session.commit()
-            except BaseException as e:
+            except BaseException:
                 await session.rollback()
-                raise e
+                raise
 
 env_path = Path(__file__) / ".." / ".." / ".env"
 env = load_dotenv(env_path)

@@ -41,7 +41,6 @@ class BanDAO:
 
         ban_statement = insert(Ban).returning(Ban).values(user_id=user_id, reason=reason, issuer_id=issuer_id, ban_timestamp=timestamp, ban_type=ban_type.value)
         ban = (await self.session.execute(ban_statement)).scalar_one()
-        await self.session.commit()
 
         return data.Ban(ban.ban_id, user_id, issuer_id, reason, timestamp, ban_type)
 
@@ -74,7 +73,6 @@ class BanDAO:
         ban = (await self.session.execute(ban_update)).scalar()
         if not ban: raise ValueError("Ban not found.")
 
-        await self.session.commit()
         return data.Ban(ban.ban_id, ban.user_id, ban.issuer_id, ban.reason, ban.ban_timestamp, self.db_to_data_enum[ban.ban_type])
 
     async def get_ban(self, ban_id: int) -> data.Ban | None:
@@ -95,4 +93,3 @@ class BanDAO:
     async def remove_ban(self, ban_id: int) -> None:
         del_statement = delete(Ban).where(Ban.ban_id == ban_id)
         await self.session.execute(del_statement)
-        await self.session.commit()

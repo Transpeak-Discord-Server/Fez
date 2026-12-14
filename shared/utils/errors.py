@@ -71,6 +71,11 @@ async def send_user_error(error: SendUserError, interaction: discord.Interaction
 async def tree_error(interaction: discord.Interaction[Any], error: Exception) -> None:
     if isinstance(error, app_commands.CommandInvokeError):
         error = error.original
+    if isinstance(error, app_commands.TransformerError):
+        new_error = SendUserError()
+        new_error.user_message = f"Could not convert '{error.value}' to the required type"
+        new_error.ephemeral = True
+        error = new_error
     if isinstance(error, SendUserError):
         await send_user_error(error, interaction)
     print(error)
