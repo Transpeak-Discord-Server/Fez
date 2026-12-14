@@ -35,18 +35,15 @@ class Database:
         self.engine = create_async_engine(url)
         self.async_session_maker = async_sessionmaker(bind=self.engine, expire_on_commit=False)
 
-    @staticmethod
-    def ban_dao(session: AsyncSession) -> BanDAO:
-        return BanDAO(session)
-
     @asynccontextmanager
     async def get_session(self) -> AsyncIterator[AsyncSession]:
         async with self.async_session_maker() as session:
             try:
                 yield session
-            finally:
                 await session.commit()
-                await session.close()
+            except BaseException as e:
+                await session.rollback()
+                raise e
 
 env_path = Path(__file__) / ".." / ".." / ".env"
 env = load_dotenv(env_path)

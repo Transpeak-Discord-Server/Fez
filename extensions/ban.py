@@ -161,7 +161,7 @@ class Ban(commands.Cog):
             if not await self.handle_appeal(interaction, user, send_ban_appeal): return None
 
         async with self.bot.database.get_session() as session:
-            ban_dao = self.bot.database.ban_dao(session)
+            ban_dao = BanDAO(session)
             result = await ban_dao.add_ban(user.id, reason, interaction.user.id, BanType.Permanent)
 
         await self.send_ban_message(server, result)
