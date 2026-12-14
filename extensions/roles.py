@@ -88,8 +88,11 @@ class Roles(app_commands.Group):
         await interaction.response.defer(thinking=True, ephemeral=ephemeral)
 
         roles_to_add, could_not_add = self.get_discord_roles(roles, server)
+        new_roles = user.roles + roles_to_add
 
-        await user.add_roles(*roles_to_add,
+        new_roles = list(set(new_roles))
+
+        await user.edit(roles=new_roles,
                              reason=f"/roles add_roles used by {issuer.display_name} ({issuer.id})")
         await interaction.followup.send(
             f"Roles added to {user.display_name}.{f" Could not add: {", ".join(could_not_add)}"  if len(could_not_add) != 0 else ""}",
@@ -132,9 +135,18 @@ class Roles(app_commands.Group):
 
         roles_to_remove, could_not_find = self.get_discord_roles(roles, server)
 
-        await user.remove_roles(*roles_to_remove, reason=f"/roles remove used by {issuer.display_name} ({issuer.id})")
+        user_roles = user.roles
+        for role in roles_to_remove:
+            try:
+                user_roles.remove(role)
+            except ValueError:
+                pass
+
+        user_roles = list(set(user_roles))
+
+        await user.edit(roles=user_roles, reason=f"/roles remove used by {issuer.display_name} ({issuer.id})")
         await interaction.followup.send(
-            f"Roles removed from {user.display_name}.{f"Could not add: {", ".join(could_not_find)}"  if len(could_not_find) != 0 else ""}", 
+            f"Roles removed from {user.display_name}.{f" Could not remove: {", ".join(could_not_find)}"  if len(could_not_find) != 0 else ""}",
             ephemeral = ephemeral
         )
 
@@ -150,8 +162,13 @@ class Roles(app_commands.Group):
 
         if user is None: user = issuer
 
-        user_roles = self.get_user_roles(user)
-        await user.remove_roles(*user_roles, reason=f"/roles set used by {issuer.display_name} ({issuer.id})")
+        user_roles = user.roles
+
+        for role in self.get_user_roles(user):
+            try:
+                user_roles.remove(role)
+            except ValueError:
+                pass
 
         roles_to_add, could_not_add = self.get_discord_roles(roles, server)
 
@@ -159,6 +176,7 @@ class Roles(app_commands.Group):
             user_dao = UserDAO(session)
             user_db = await user_dao.get_user_info(user.id)
             user_msg_count = 0 if not user_db else user_db.message_count
+            await user_dao.un_reg_ban(user.id)
 
         if user_msg_count >= 500:
             regular_role = server.get_role(self.bot.config['rl_id']['regular'])
@@ -167,10 +185,13 @@ class Roles(app_commands.Group):
             new_role = server.get_role(self.bot.config['rl_id']['new'])
             if new_role is not None: roles_to_add.append(new_role)
 
-        await user.add_roles(*roles_to_add,
+        user_roles += roles_to_add
+        user_roles = list(set(user_roles))
+
+        await user.edit(roles=user_roles,
                              reason=f"/roles add_roles used by {issuer.display_name} ({issuer.id})")
         await interaction.followup.send(
-            f"Roles added to {user.display_name}.{f" Could not add: {", ".join(could_not_add)}" if len(could_not_add) != 0 else ""}")
+            f"Roles added to {user.display_name}.{f" Could not add: {", ".join(could_not_add)}" if len(could_not_add) != 0 else ""}\nUser is no longer banned from self-registration.")
 
     @app_commands.command()
     @permission_check(Level.STAFF)
