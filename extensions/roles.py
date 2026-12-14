@@ -153,14 +153,12 @@ class Roles(app_commands.Group):
     @app_commands.command()
     @app_commands.describe(roles='The roles to set, separated by spaces and/or commas.')
     @permission_check(Level.STAFF)
-    async def set(self, interaction: discord.Interaction[TranspeakBot], roles: str, user: discord.Member | None = None) -> None:
+    async def set(self, interaction: discord.Interaction[TranspeakBot], user: discord.Member, roles: str) -> None:
         server = await require_server(interaction)
         issuer = interaction.user
         assert isinstance(issuer, discord.Member)
 
         await interaction.response.defer(thinking=True)
-
-        if user is None: user = issuer
 
         user_roles = user.roles
 
