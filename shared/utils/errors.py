@@ -70,11 +70,15 @@ class UserPermissionsError(app_commands.CheckFailure, CanSendUserError):
 ### Error handlers ###
 
 async def tree_error(interaction: discord.Interaction[Any], error: Exception) -> None:
+    if isinstance(error, commands.CommandInvokeError):
+        error = error.original
     if isinstance(error, CanSendUserError):
         await error.send(interaction)
     print(error)
 
 async def command_error(ctx: commands.Context[Any], error: Exception) -> None:
+    if isinstance(error, app_commands.CommandInvokeError):
+        error = error.original
     if isinstance(error, commands.CommandNotFound):
         return
     if isinstance(error, CanSendUserError):
