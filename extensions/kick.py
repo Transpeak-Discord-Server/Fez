@@ -81,7 +81,7 @@ class Kick(commands.Cog):
     async def kick(self, interaction: discord.Interaction[TranspeakBot], user: discord.Member, reason: str) -> None:
         await interaction.response.defer(thinking=True)
 
-        if isinstance(user, discord.Member) and has_permission(user, Level.STAFF):
+        if has_permission(user, Level.STAFF):
             await interaction.followup.send("You can't kick a staff member")
             return
 
