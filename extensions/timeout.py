@@ -90,8 +90,11 @@ class Timeout(commands.Cog):
             role_dao = RoleDAO(session)
             await role_dao.save_roles(user.id, roles_to_remove)
 
-        await user.remove_roles(*roles_to_remove, reason=f"Role removal for timeout by: {interaction.user.display_name} ({interaction.user.id})")
-        await user.add_roles(timeout_role, reason=f"Timed out by: {interaction.user.display_name} ({interaction.user.id})")
+        remaining_roles = [role for role in user.roles
+                           if not role in roles_to_remove]
+        remaining_roles.append(timeout_role)
+
+        await user.edit(roles=remaining_roles, reason=f"Timed out by: {interaction.user.display_name} ({interaction.user.id})")
         await channel.send(f"{user.mention} {self.timeout_msg}")
         await interaction.followup.send(f"{user.display_name} is now in timeout.")
 
@@ -117,11 +120,14 @@ class Timeout(commands.Cog):
             await interaction.response.send_message("Could not find user's timeout channel.")
             return
 
-        await user.remove_roles(timeout_role, reason=f"Removed from timeout by {interaction.user.display_name} ({interaction.user.id})")
-
         async with self.bot.database.get_session() as session:
             role_dao = RoleDAO(session)
-            await user.add_roles(*(await role_dao.get_saved_roles(user.id, server)), reason=f'Restoring roles from before timeout')
+            new_roles = await role_dao.get_saved_roles(user.id, server)
+
+        new_roles.extend(user.roles)
+        new_roles.remove(timeout_role)
+
+        await user.edit(roles=new_roles, reason=f"Removed from timeout by {interaction.user.display_name} ({interaction.user.id})")
 
         lead_mod_role = server.get_role(self.bot.config['rl_id']['+'])
         mod_role = server.get_role(self.bot.config['rl_id']['-'])
