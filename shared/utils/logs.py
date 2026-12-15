@@ -19,6 +19,7 @@ import inspect
 import functools
 from dataclasses import dataclass
 from shared.transpeak_bot import TranspeakBot
+from collections.abc import Callable, Awaitable
 
 
 @dataclass
@@ -30,7 +31,7 @@ class LogInfoBuilder:
     target: discord.Member | discord.User | None = None
     silent: bool = False
 
-    def override_with(self, other: LogInfoBuilder):
+    def override_with(self, other: LogInfoBuilder) -> None:
         self.color = other.color if self.color is None else self.color
         self.title = other.title if self.title is None else self.title
         self.description = (
@@ -53,7 +54,7 @@ class LogInfo:
     target: discord.User | discord.Member | None
     silent: bool
 
-    def __init__(self, config: LogInfoBuilder):
+    def __init__(self, config: LogInfoBuilder) -> None:
         self.title = config.title
         self.color = config.color or discord.Colour.blurple()
         self.description = config.description
@@ -81,7 +82,7 @@ class LogInfo:
         return embed
 
 
-def action_log(
+def action_log[**P](
     channel_name: str,
     color: discord.Colour | None = None,
     title: str | None = None,
@@ -89,16 +90,21 @@ def action_log(
     field_map: dict[str, str] | None = None,
     target_field: str | None = None,
     interaction_field: str = "interaction",
-):
+) -> Callable[
+    [Callable[P, Awaitable[LogInfoBuilder | None]]],
+    Callable[P, Awaitable[LogInfoBuilder | None]],
+]:
     log_info = LogInfoBuilder(
         color=color,
         title=title,
         description=description,
     )
 
-    def decorator(func):
+    def decorator(
+        func: Callable[P, Awaitable[LogInfoBuilder | None]],
+    ) -> Callable[P, Awaitable[LogInfoBuilder | None]]:
         @functools.wraps(func)
-        async def wrapper(*args, **kwargs):
+        async def wrapper(*args: P.args, **kwargs: P.kwargs) -> LogInfoBuilder | None:
             custom_info: LogInfoBuilder | None = await func(*args, **kwargs)
 
             signature = inspect.signature(func)
@@ -126,8 +132,7 @@ def action_log(
 
             log_config = LogInfo(log_info)
             if not log_config.silent:
-                embed = log_config.create_embed()
-                embed.set_footer(
+                embed = log_config.create_embed().set_footer(
                     text=f"{interaction.user.display_name} ({interaction.user.id})",
                     icon_url=interaction.user.display_avatar,
                 )
@@ -137,6 +142,8 @@ def action_log(
                 channel = bot.get_channel(channel_id)
                 assert isinstance(channel, discord.abc.Messageable)
                 await channel.send(embed=embed)
+
+            return custom_info
 
         return wrapper
 
