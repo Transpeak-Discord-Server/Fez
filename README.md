@@ -28,22 +28,24 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
-4. Create a `.env` file and add bot tokens
+4. Start a postgres server
+https://www.postgresql.org/docs/current/server-start.html
+5. Create a `.env` file and add bot tokens and database information
 ```dotenv
 FEZ_TOKEN= # Fez's token
 TBOT_TOKEN= # TransBot's token
 MODMAIL_TOKEN= # ModMail's token
 BOT_CONFIG= # Path to bot config, relative to shared/
-DB_HOST= # Hostname of the PostgreSQL server
-DB_USERNAME= # PostgreSQL user
-DB_PASSWORD= # PostgreSQL user password
-DB_DATABASE= # Database to connect to in the PostgreSQL server
+DB_USERNAME= #username needed for db
+DB_PASSWORD= #password for the db
+DB_HOST= #hostname for the database
+DB_DATABASE= #name of the database
 ```
-5. Create the `private` folder and add all private files to it
+6. Create the `private` folder and add all private files to it
 
 These are files we could not include in the public repository due to concerns such as copyright
 
-6. Run it
+7. Run it
 
    (from the project root)
 * Fez
@@ -58,7 +60,7 @@ python -m Bots.TransBot
 ```shell
 python -m Bots.ModMail
 ```
-7. Hell yeah
+8. Hell yeah
 
 ## License
 
