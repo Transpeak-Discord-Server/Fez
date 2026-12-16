@@ -76,7 +76,7 @@ class TempBan(commands.Cog):
 
     @app_commands.command()
     @permission_check(Level.STAFF)
-    async def temp_ban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, duration: str, reason: str) -> None:
+    async def tempban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, duration: str, reason: str) -> None:
 
         server = await require_server(interaction)
 
