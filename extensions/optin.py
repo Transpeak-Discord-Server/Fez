@@ -13,6 +13,7 @@ class Optin(commands.Cog):
     def __init__(self, bot: TranspeakBot):
         self.bot = bot
 
+    # Get the #roles channel
     def get_roles_channel(self) -> discord.TextChannel:
         channel_id = self.bot.config["ch_id"]["#roles"]
         channel = self.bot.get_channel(channel_id)
@@ -22,6 +23,7 @@ class Optin(commands.Cog):
 
         return channel
 
+    # Construct and post the optin embed
     async def post_optin_embed(self, channel: discord.TextChannel, server: discord.Guild) -> None:
         embed_title = "Opt into channels"
         embed_colour = discord.Colour.green()
@@ -44,6 +46,7 @@ class Optin(commands.Cog):
         await self.post_optin_embed(roles_channel, server)
         await interaction.response.send_message("Optin embed posted", ephemeral=True)
 
+# A discord.ui.View. This one is a select menu
 class UserOptin(ui.View):
     def __init__(self, bot: TranspeakBot, server: discord.Guild):
         super().__init__()
@@ -52,45 +55,79 @@ class UserOptin(ui.View):
 
         self.set_options()
 
-        self.optin.options = options
-        self.optin.max_values = len(options)
+        self.optin.options = options # Set the options in the select menu attached to the optin embed
+        self.optin.max_values = len(options) # Make it possible to select several optin roles at once
 
+    # Get the optin channels and add them to the options list
     def set_options(self) -> None:
         opt_channels = self.bot.config["opt_channels"]
 
         for channel in opt_channels:
+            if channel == "selfies": continue
+
             option = discord.SelectOption(label=channel)
             options.append(option)
 
+    # Get a role from the rl_id list in bot config based on a specified role_name
     def get_role(self, role_name: str) -> discord.Role:
         role_ids = self.bot.config["rl_id"]
         id = role_ids[f"#{role_name}"]
         role = self.server.get_role(id)
 
+        if role == None:
+            raise ValueError(f"Could not find #{role_name} in bot config")
+
         return role
 
+    def get_regular_roles(self) -> list[discord.Role]:
+        regular_only: list[str] = ["passing-advice", "fashion", "cosmetics", "politics"]
+        regular_only_roles: list[discord.Role] = []
+
+        for role_name in regular_only:
+            role = self.get_role(role_name)
+
+            regular_only_roles.append(role)
+
+        return regular_only_roles
+
+    # Logic for what happens when a user pick options from the select menu
     @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1, custom_id="optin")
     async def optin(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
-        member = interaction.user
+        await interaction.response.defer(thinking=True)
+
+        member: discord.User | discord.Member = interaction.user
 
         if not isinstance(member, discord.Member):
             await interaction.response.send_message("Something went wrong. Please try again or contact a member of staff.", ephemeral=True)
             return
 
-        selected = ", ".join(x for x in select.values)
-        roles_to_add = []
+        selected: str = ", ".join(f"#{x}" for x in select.values) # The roles the user selected in the select menu
+        roles_to_add: list[discord.Role] = []
+        response: str = ""
 
         for role in select.values:
             roles_to_add.append(self.get_role(role))
 
-        regular_only = ["passing-advice", "fashion", "cosmetics"]
+        regular_only: list[discord.Role] = self.get_regular_roles()
+        attempted_optins: list[discord.Role] = [x for x in roles_to_add if x in regular_only] # Optin roles that are regular only in roles_to_add. Only used if the user isn't a regular
+        
+        if len(attempted_optins) > 0 and not has_permission(member, Level.REGULAR):
+            response += f"\nYou need to be a regular to opt into: {", ".join(x.name for x in attempted_optins)}"
+            roles_to_add = list(set(roles_to_add) - set(attempted_optins))
 
-        if any(regular_only) in roles_to_add and not has_permission(member, Level.REGULAR):
-            await interaction.followup.send("You need to be a regular to opt into this") # Add more info later pls
+        user_roles: list[discord.Role] = interaction.user.roles
+        already_opted: list[discord.Role] = [x for x in roles_to_add if x in user_roles]
+        roles_to_add = list(set(roles_to_add) - set(already_opted))
 
         await member.add_roles(*roles_to_add, reason = f"{member} opted into {selected}")
 
-        await interaction.response.send_message(f"You opted into {selected}", ephemeral=True)
+        if len(already_opted) > 0:
+            response += f"\nYou are already opted into {", ".join(x.name for x in already_opted)}"
+
+        if len(roles_to_add) > 0:
+            response += f"\n\nYou opted in to: {", ".join(x.name for x in roles_to_add)}"
+
+        await interaction.followup.send(response, ephemeral=True)
         return
 
 async def setup(bot: TranspeakBot) -> None:
