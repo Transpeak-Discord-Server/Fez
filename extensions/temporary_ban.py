@@ -11,7 +11,7 @@ from shared.database.data import EventType
 from shared.transpeak_bot import TranspeakBot
 from shared.utils.errors import ConfigError
 from shared.utils.misc import duration_to_datetime, get_member_or_user, require_server
-from shared.utils.permissions import has_permission, Level
+from shared.utils.permissions import has_permission, Level, permission_check
 
 
 class TempBan(commands.Cog):
@@ -75,6 +75,7 @@ class TempBan(commands.Cog):
         await channel.send(embed=ban_embed)
 
     @app_commands.command()
+    @permission_check(Level.STAFF)
     async def temp_ban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, duration: str, reason: str) -> None:
 
         server = await require_server(interaction)
