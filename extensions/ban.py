@@ -195,6 +195,8 @@ class Ban(commands.Cog):
     async def get(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member) -> None:
         server = await require_server(interaction)
 
+        await interaction.response.defer(thinking=True)
+
         async with self.bot.database.get_session() as session:
             ban_dao = BanDAO(session)
             user_bans = await ban_dao.get_bans(user.id)
@@ -202,7 +204,7 @@ class Ban(commands.Cog):
         display_name = user.display_name
 
         if len(user_bans) == 0:
-            await interaction.response.send_message("This user has no reported bans")
+            await interaction.followup.send("This user has no reported bans")
             return
 
         embeds: list[discord.Embed] = []
@@ -212,10 +214,10 @@ class Ban(commands.Cog):
 
         channel = interaction.channel
         if not isinstance(channel, discord.abc.Messageable):
-            await interaction.response.send_message("Cannot send messages here")
+            await interaction.followup.send("Cannot send messages here")
             return
 
-        await interaction.response.send_message("Sending...")
+        await interaction.followup.send("Sending...")
 
         await send_split_message_embeds(channel, f"Bans for user: {display_name}", embeds)
 

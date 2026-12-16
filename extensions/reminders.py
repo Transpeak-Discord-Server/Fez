@@ -13,8 +13,6 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-import datetime
-import re
 
 import discord
 from discord import app_commands, TextChannel, Thread, VoiceChannel
@@ -24,36 +22,17 @@ from shared.database.EventDAO import EventDAO
 from shared.database.data import EventType
 from shared.transpeak_bot import TranspeakBot
 from shared.utils.errors import ConfigError
-from shared.utils.misc import require_server, format_time
+from shared.utils.misc import require_server, format_time, duration_to_datetime
 from shared.utils.permissions import permission_check, Level, has_permission
 
 
 class Reminder(commands.Cog):
 
-    duration_regex = r"^(?:(\d+)y)?(?:(\d+)mo)?(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$"
     staff_alert: discord.Role | None = None
 
     def __init__(self, bot: TranspeakBot):
         self.bot = bot
         self.check_reminders.start()
-
-    def get_fire_time(self, duration: str) -> datetime.datetime | None:
-        match = re.match(self.duration_regex, duration)
-        if match is None: return None
-
-        matches = match.groups(0)
-
-        years = datetime.timedelta(days=int(matches[0]) * 365)
-        months = datetime.timedelta(days=int(matches[1]) * 28)
-        days = datetime.timedelta(days=int(matches[2]))
-        hours = datetime.timedelta(hours=int(matches[3]))
-        minutes = datetime.timedelta(minutes=int(matches[4]))
-        seconds = datetime.timedelta(seconds=int(matches[5]))
-
-        total_time = years + months + days + hours + minutes + seconds
-        fire_time = datetime.datetime.now(tz=datetime.timezone.utc) + total_time
-
-        return fire_time
 
     @app_commands.command()
     @app_commands.describe(duration='How long until the reminder should fire. Format: `<n>y<n>mo<n>d<n>h<n>m<n>s`, example: `2y3mo4h2s`')
@@ -67,7 +46,7 @@ class Reminder(commands.Cog):
             await interaction.followup.send("I can't send reminders here!")
             return
 
-        fire_time = self.get_fire_time(duration)
+        fire_time = duration_to_datetime(duration)
         if fire_time is None:
             await interaction.followup.send("Invalid reminder duration.")
             return
@@ -94,7 +73,7 @@ class Reminder(commands.Cog):
             await interaction.followup.send("I can't send reminders here!")
             return
 
-        fire_time = self.get_fire_time(duration)
+        fire_time = duration_to_datetime(duration)
         if fire_time is None:
             await interaction.followup.send("Invalid reminder duration.")
             return
