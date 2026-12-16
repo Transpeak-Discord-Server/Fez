@@ -14,8 +14,9 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import math
+import re
 from functools import singledispatch
-from datetime import datetime
+import datetime
 from typing import Iterable, Protocol, Any
 
 import discord
@@ -33,8 +34,8 @@ def get_ids(items: Iterable[HasId]) -> list[int]:
     return [item.id for item in items]
 
 def get_week() -> int:
-    a = datetime(2017, 7, 31, 00, 00, 00)
-    b = datetime.now()
+    a = datetime.datetime(2017, 7, 31, 00, 00, 00)
+    b = datetime.datetime.now()
     return int((b - a).total_seconds() / (7 * 24 * 60 * 60))
 
 # Get member / user
@@ -59,8 +60,8 @@ async def get_member_if_exists(server: discord.Guild, user_id: int) -> Member | 
 def format_time(time: Any, time_format: str = "t") -> str:
     return f"<t:{int(time)}:{time_format}>"
 
-@format_time.register(datetime)
-def _(time: datetime, time_format: str = "t") -> str:
+@format_time.register(datetime.datetime)
+def _(time: datetime.datetime, time_format: str = "t") -> str:
     return format_time(int(time.timestamp()), time_format)
 
 async def require_server(interaction: discord.Interaction[Any]) -> discord.Guild:
@@ -132,3 +133,23 @@ async def send_split_message(where: discord.abc.Messageable, message: str, *, ma
         msg_pos = limit + 1 if message[limit] in message_delims else limit
 
     return messages
+
+duration_regex = r"^(?:(\d+)y)?(?:(\d+)mo)?(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$"
+
+def duration_to_datetime(duration: str) -> datetime.datetime | None:
+    match = re.match(duration_regex, duration)
+    if match is None: return None
+
+    matches = match.groups(0)
+
+    years = datetime.timedelta(days=int(matches[0]) * 365)
+    months = datetime.timedelta(days=int(matches[1]) * 28)
+    days = datetime.timedelta(days=int(matches[2]))
+    hours = datetime.timedelta(hours=int(matches[3]))
+    minutes = datetime.timedelta(minutes=int(matches[4]))
+    seconds = datetime.timedelta(seconds=int(matches[5]))
+
+    total_time = years + months + days + hours + minutes + seconds
+    fire_time = datetime.datetime.now(tz=datetime.timezone.utc) + total_time
+
+    return fire_time
