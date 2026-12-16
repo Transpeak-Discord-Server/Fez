@@ -24,6 +24,7 @@ from sqlalchemy.exc import NoResultFound
 from shared.database.WarnDAO import WarnDAO
 from shared.database.data import WarnType
 from shared.transpeak_bot import TranspeakBot
+from shared.utils.errors import ConfigError
 from shared.utils.misc import get_member_or_user, require_server, send_split_message_embeds
 from shared.utils.permissions import permission_check, Level
 
@@ -80,26 +81,29 @@ class Warn(commands.Cog):
 
     def get_staff_warn_channel(self) -> discord.TextChannel:
         if self.staff_warn_msg_channel is not None: return self.staff_warn_msg_channel
+
         staff_warn_msg_channel_id = self.bot.config['ch_id']['#staff-warnings']
         staff_warn_msg_channel_ = self.bot.get_channel(staff_warn_msg_channel_id)
         if not isinstance(staff_warn_msg_channel_, discord.TextChannel):
-            raise ValueError("Could not find #staff-warnings from config ID")
-        self.warn_msg_channel = staff_warn_msg_channel_
+            raise ConfigError("Could not find #staff-warnings from config ID")
+
+        self.staff_warn_msg_channel = staff_warn_msg_channel_
         return staff_warn_msg_channel_
 
     def get_warn_message_channel(self, warn_type: WarnType) -> discord.TextChannel:
         if warn_type == WarnType.Staff: return self.get_staff_warn_channel()
         if self.warn_msg_channel is not None: return self.warn_msg_channel
+
         warn_msg_channel_id = self.bot.config['ch_id']['#bans-warnings']
         warn_msg_channel_ = self.bot.get_channel(warn_msg_channel_id)
         if not isinstance(warn_msg_channel_, discord.TextChannel):
-            raise ValueError("Could not find #bans-warnings from config ID")
+            raise ConfigError("Could not find #bans-warnings from config ID")
+
         self.warn_msg_channel = warn_msg_channel_
         return warn_msg_channel_
 
     async def post_warn_message(self, embed: discord.Embed, warn_type: WarnType) -> None:
         channel = self.get_warn_message_channel(warn_type)
-        if channel is None: return
         await channel.send(embed=embed)
 
     @app_commands.command()

@@ -25,6 +25,7 @@ from discord import TextChannel, app_commands, DMChannel, Guild, Role, CategoryC
 from discord.ext import commands
 
 from shared.transpeak_bot import TranspeakBot
+from shared.utils.errors import ConfigError
 from shared.utils.misc import get_member_or_user
 from shared.utils.permissions import permission_check, Level
 
@@ -55,26 +56,26 @@ class ContactStaff(commands.Cog):
     async def cog_load(self) -> None:
         server = await self.bot.fetch_guild(self.bot.config['server_id'])
         if server is None:
-            raise ValueError("Could not find server from server_id in config")
+            raise ConfigError("Could not find server from server_id in config")
         self.server = server
 
         staff_role = self.server.get_role(self.bot.config['rl_id']['staff'])
         bot_role = self.server.get_role(self.bot.config['rl_id']['/'])
         staff_alert_role = self.server.get_role(self.bot.config['rl_id']['staff-alert'])
         if staff_role is None or bot_role is None or staff_alert_role is None:
-            raise ValueError("Could not find roles from role ids in config")
+            raise ConfigError("Could not find roles from role ids in config")
         self.staff_role = staff_role
         self.bot_role = bot_role
         self.staff_alert_role = staff_alert_role
 
         tickets_category = await self.server.fetch_channel(self.bot.config['cat_id']['tickets'])
         if not isinstance(tickets_category, CategoryChannel):
-            raise ValueError("Could not find tickets category from id in config")
+            raise ConfigError("Could not find tickets category from id in config")
         self.ticket_category = tickets_category
 
         ticket_log_channel = await self.server.fetch_channel(self.bot.config['ch_id']['ticket-log'])
         if not isinstance(ticket_log_channel, TextChannel):
-            raise ValueError("Could not find ticket log channel from id in config")
+            raise ConfigError("Could not find ticket log channel from id in config")
         self.ticket_log_channel = ticket_log_channel
 
         self.ticket_channels = []
@@ -82,12 +83,12 @@ class ContactStaff(commands.Cog):
     async def load_ticket_channels(self) -> None:
         server = self.bot.get_guild(self.bot.config['server_id'])
         if server is None:
-            raise ValueError("Could not find server from server_id in config")
+            raise ConfigError("Could not find server from server_id in config")
         self.server = server
 
         tickets_category = self.server.get_channel(self.bot.config['cat_id']['tickets'])
         if not isinstance(tickets_category, CategoryChannel):
-            raise ValueError("Could not find tickets category from id in config")
+            raise ConfigError("Could not find tickets category from id in config")
         self.ticket_category = tickets_category
         self.ticket_channels = tickets_category.text_channels
 

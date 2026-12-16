@@ -1,5 +1,5 @@
 # Fez
-Fez and TransBot Discord bots for the Transpeak Discord server.
+Fez, TransBot, and ModMail Discord bots for the Transpeak Discord server.
 
 ## Setup
 
@@ -43,7 +43,7 @@ DB_DATABASE= #name of the database
 ```
 6. Create the `private` folder and add all private files to it
 
-See Private Files below for the required files
+These are files we could not include in the public repository due to concerns such as copyright
 
 7. Run it
 
@@ -57,16 +57,11 @@ python -m Bots.Fez
 python -m Bots.TransBot
 ```
 * ModMail
-```
+```shell
 python -m Bots.ModMail
 ```
-7. Hell yeah
+8. Hell yeah
 
-## Private Files
+## License
 
-```tree
-private
-└── images
-    ├── ash_staff_command.gif
-    └── luna_staff_command.png
-```
+Licensed under the GNU Affero General Public License v3. See more in the `LICENSE` file.
