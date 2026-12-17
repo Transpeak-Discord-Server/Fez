@@ -7,4 +7,4 @@ To maintain a respectful and comfortable environment for all members, those who 
 ### Report rule-breaking or suspicious activity
 Due to the nature of voice channels, staff may not always be present to oversee activity. We ask that members use our [reporting tools](<https://discord.com/channels/117664143837888519/1179263124948385913/1237507506964660426>) if someone is being disruptive.
 ### Streaming
-We may give streaming permissions to Regulars upon request in <#606550086360760340>. To ensure member safety, we ask that members only share content on their screen, such as a game or drawing program. Due to Discord Terms of Service and copyright laws, streaming movies and television is prohibited.
+We may give streaming permissions to Regulars upon request in {ch:#server-help}. To ensure member safety, we ask that members only share content on their screen, such as a game or drawing program. Due to Discord Terms of Service and copyright laws, streaming movies and television is prohibited.

@@ -1,6 +1,7 @@
 import dataclasses
 import json
 import os
+import re
 from pathlib import Path
 from typing import List
 
@@ -39,6 +40,41 @@ class InfoMessages(app_commands.Group):
 
         self.name = "set-messages"
 
+    format_regex = r"\{(ch|rl|usr|emoji):([^}]+)\}"
+
+    def format_message(self, content: str) -> str:
+
+        def replace_placeholder(match: re.Match[str]) -> str:
+            type = match.group(1)
+            value = match.group(2)
+
+            if type == "ch":
+                ch_id = self.bot.config.get("ch_id", {}).get(value)
+                if ch_id:
+                    return f"<#{ch_id}>"
+
+            if type == "rl":
+                rl_id = self.bot.config.get("rl_id", {}).get(value)
+                if rl_id:
+                    return f"<@&{rl_id}>"
+
+            if type == "usr":
+                usr_id = self.bot.config.get("usr_id", {}).get(value)
+                if usr_id:
+                    return f"<@{usr_id}>"
+
+            if type == "emoji":
+                emoji = self.bot.config.get("emojis", {}).get(value)
+                if emoji:
+                    return str(emoji)
+                else:
+                    return f":{value}:"
+
+            return match.group(0)
+
+        return re.sub(self.format_regex, replace_placeholder, content)
+
+
     def load_messages_file(self, file_path: Path) -> list[MessageGroup]:
         file_name = file_path.relative_to(messages_path)
 
@@ -67,7 +103,9 @@ class InfoMessages(app_commands.Group):
             messages: list[str] = []
             for message_path in group['message_paths']:
                 with open(file_path.parent / message_path) as file:
-                    messages.append(file.read())
+                    raw_text = file.read()
+                    formatted_text = self.format_message(raw_text)
+                    messages.append(formatted_text)
 
             message_groups.append(MessageGroup(str(file_path.relative_to(messages_path)), channel, messages, group["clear_channel"]))
 
@@ -76,7 +114,7 @@ class InfoMessages(app_commands.Group):
     @staticmethod
     def load_default_file() -> list[str]:
         if not default_file_name.exists():
-            raise ValueError("Could not find default messages file. (should be at shared/messages/default.json)")
+            raise ValueError("Could not find default messages file. (should be at shared/messages/set-messages.json)")
 
         with default_file_name.open() as default_file:
             default_json = json.load(default_file)
