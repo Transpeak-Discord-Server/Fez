@@ -6,15 +6,14 @@ from typing import List
 
 import discord
 from discord import app_commands
-from discord.ext import commands
 
+from shared.transpeak_bot import TranspeakBot
 from shared.utils.misc import send_split_message
 from shared.utils.permissions import permission_check, Level
-from shared.config import Config
 
 project_path = Path(os.path.dirname(__file__)).parent
-messages_path = project_path / "shared" / "messages" / "set_messages"
-default_file_name = messages_path / "default.json"
+messages_path = project_path / "shared" / "messages"
+default_file_name = messages_path / "set-messages.json"
 
 
 @dataclasses.dataclass
@@ -29,7 +28,7 @@ class InfoMessages(app_commands.Group):
 
     loaded_files: List[Path]
 
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: TranspeakBot):
         super().__init__()
         self.bot = bot
 
@@ -56,7 +55,7 @@ class InfoMessages(app_commands.Group):
 
         for group in messages_json:
             channel_name = group['channel']
-            channel_id = Config.json_config['ch_id'][channel_name]
+            channel_id = self.bot.config['ch_id'][channel_name]
             channel = self.bot.get_channel(channel_id)
 
             if not channel:
@@ -65,7 +64,12 @@ class InfoMessages(app_commands.Group):
             if not isinstance(channel, discord.TextChannel):
                 raise ValueError(f"channel \"{group['channel']}\" from message file \"{file_name}\" is not a text channel")
 
-            message_groups.append(MessageGroup(str(file_path.relative_to(messages_path)), channel, group['messages'], group["clear_channel"]))
+            messages: list[str] = []
+            for message_path in group['message_paths']:
+                with open(file_path.parent / message_path) as file:
+                    messages.append(file.read())
+
+            message_groups.append(MessageGroup(str(file_path.relative_to(messages_path)), channel, messages, group["clear_channel"]))
 
         return message_groups
 
@@ -97,7 +101,7 @@ class InfoMessages(app_commands.Group):
 
     @app_commands.command(name="from-file")
     @permission_check(Level.LEAD)
-    async def send_messages_from_file(self, interaction: discord.Interaction[commands.Bot], location: str) -> None:
+    async def send_messages_from_file(self, interaction: discord.Interaction[TranspeakBot], location: str) -> None:
         file_location = messages_path / location
 
         await interaction.response.send_message("Sending message(s)...")
@@ -115,7 +119,7 @@ class InfoMessages(app_commands.Group):
 
     @app_commands.command(name="refresh")
     @permission_check(Level.LEAD)
-    async def refresh_messages(self, interaction: discord.Interaction[commands.Bot]) -> None:
+    async def refresh_messages(self, interaction: discord.Interaction[TranspeakBot]) -> None:
 
         await interaction.response.send_message("Refreshing messages...")
 
@@ -131,5 +135,5 @@ class InfoMessages(app_commands.Group):
 
         await interaction.followup.send("Messages refreshed!")
 
-async def setup(bot: commands.Bot) -> None:
+async def setup(bot: TranspeakBot) -> None:
     bot.tree.add_command(InfoMessages(bot))

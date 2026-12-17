@@ -1,0 +1,56 @@
+# <:rules:1246466916927934586> Transpeak Rules
+As a member of Discord, you agree to their [Terms of Service](<https://discord.com/terms>) and [Community Guidelines](<https://discord.com/guidelines>).
+
+By joining Transpeak, you also agree to our rules. Please note that staff may address behaviors not listed here in order to maintain a safe and respectful community environment.
+### Be considerate of other people
+Don’t harass, fight, make fun of, or spoil media for other people. Be respectful of other people’s boundaries; if someone asks you to change the subject or avoid using specific language for them, listen.
+### Do not incite arguments, stir the pot, or continue arguments that have been stopped
+Avoid discussing religion, politics, and controversial topics except with mod approval in `#set-topic` or `#set-topic-serious`. If an argument starts, contact staff and step away; don’t try to get the last word in.
+### Do not post selfies outside of `#selfies`, `#passing-advice`, `#general-over18-sfw`, `#cosmetics` and `#fashion`
+For safety reasons, we ask members to not post selfies outside of these four channels as they are locked behind verification, making it more difficult for trolls to steal and use users' selfies for malicious purposes.
+### Keep the chat accessible for everyone
+Avoid disrupting chat by sending too many messages (aka spam). We love memes, but please be mindful of ongoing conversations and the purpose of each channel. Other examples of disruptive posting include misusing spoiler tags and bots, as well as roleplay and flirting.
+
+Messages and display names must be easily readable, out of consideration for users with reading disorders or users with screen reading software. Names spelled with non-standard symbols or fonts must add a translated or converted version.
+
+>  𝓐𝓵𝓮𝔁 (Alex)
+
+This rule does not apply on nitro fonts, since they are a native Discord feature.
+
+Do not use fast-moving or flashing emojis, stickers, gifs, videos, or avatars, out of consideration for people who experience photosensitivity issues, including those with photosensitive epilepsy, or have other seizure disorders.
+
+Websites, embedded media (e.g., YouTube videos, Tenor gifs), and uploaded content with fast-moving elements must be placed behind spoiler tags and include a content warning. (FAQ: ["How do I spoiler tag my message?"](<https://discord.com/channels/117664143837888519/961734773502537809/1138557638834126909>))
+
+> CW: Photosensitivity warning. Music video with strobe lights. ||https:/​/youtube.com/...||
+### Keep all commonly triggering content in the Support category
+Extended conversations about commonly triggering topics, including self harm, suicide, emotional/physical/sexual abuse, recreational drug usage (including weed), extreme injury or death, eating disorders and descriptions of discrimination should be contained to the Support category. This list is not all-inclusive; be respectful of other people's requests if they ask for a specific subject or phrase to be avoided.
+
+Brief mentions of commonly triggering content is however allowed, provided that they are labeled and put inside spoiler tags. This also applies to `#positivity`, and to any celebrations of recovery people would like to share there.
+### Commonly hateful terms and slurs are not allowed
+This includes words like CW ||slurs|| ||trap, tranny, retard, ree||, etc. Slurs may be used in support/venting channels only if venting about the terms being used against people. The f slur (||fag, faggot||) may be used for reclamation for yourself, but never for somebody else.
+### Do not misgender or invalidate other people
+Do not erase people’s identities or experiences. Check pronoun and identity roles before using gender-coded language for anyone. Avoid using gender-coded language when referring to everyone as a group. More info: <https://discord.com/channels/117664143837888519/961734773502537809/1138443608740085821>
+
+Discussion of transmed/truscum beliefs is under no circumstances welcome on the server. You do not need dysphoria to be trans, and claiming otherwise is not allowed. This extends to discussion and advocacy of prominent truscum figures.
+### Do not engage in hateful conduct or spread harmful ideologies
+Hateful conduct is defined by the promotion or spread of transphobia, homophobia, sexism, misogyny, misandry, ableism, xenophobia, and racism, among other forms of discrimination.
+
+Harmful ideologies, such as extremist or radical beliefs, can lead to and promote discrimination and harassment on the basis of gender, race, disability, age, etc.
+
+Transpeak provides a safe space for all transgender and gender-nonconforming individuals. Advocating for these harmful acts and ideologies, as well as using associated language (slurs, terms, etc), is prohibited.
+### Use the appropriate channels for different conversation topics
+Food goes in `#food`, memes go in `#random`, etc. Check channel descriptions for channel-specific rules.
+### Keep conversation in English
+Our staff primarily speak English, so we ask that chat is kept to English only.
+### Do not advertise through Transpeak
+This includes surveys, merchandise, other Discord servers, and crowdfunding. Your creative projects, including commissions, may be promoted in `#creativity`; gaming streams can be posted in `#gaming`. Please contact an admin for approval if you would like to post a crowdfunding link.
+### Age regression under the age of 13 is not allowed
+All participants on Transpeak must be at least 13 years old, including alters, headmates, and those regressed to under 13.
+### Discussions around controversial figures are not allowed
+Refrain from discussing figures who have expressed homophobia, racism, transphobia or other hatred towards minorities and/or protected groups. This includes but is not limited to discussions about J.K Rowling and Kanye West.
+### Do not post material generated by artificial intelligence (AI)
+This includes, but is not limited to, AI-generated images, audio and text. Do not promote the use of generative AI, and don't start arguments or debates on the topic. Mentions of the topic are allowed, but prolonged discussions may be approved in ⁠set-topic-serious upon request.
+### ⚠️ Staff reserve the right to warn and ban for reasons not explicitly listed here
+Please follow the spirit of our rules, not just the letter. Moderators may make the call to punish users who consistently push our boundaries and cause problems.
+
+For ease of moderation, we request that users have no more than one Discord account on the server at a time. If you'd like to use a different account here, please let a staff member know.

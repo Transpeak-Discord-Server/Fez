@@ -1,0 +1,20 @@
+[
+  {
+    "channel": "#info",
+    "message_paths": [
+      "transpeak-rules.txt",
+      "sfw-guidelines.txt",
+      "staff-reporting-info.txt",
+      "disciplinary-systems.txt",
+      "minecraft.txt"
+    ],
+    "clear_channel": true
+  },
+  {
+    "channel": "#voice-info",
+    "message_paths": [
+      "voice-info.txt"
+    ],
+    "clear_channel": true
+  }
+]

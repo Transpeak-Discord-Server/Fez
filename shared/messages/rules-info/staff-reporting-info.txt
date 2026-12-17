@@ -1,0 +1,18 @@
+# <:badge_mod:1194515319868375121> [Staff Application ➔](<https://tally.so/r/mDKZMq>)
+# <:badge_helper:1484622716974792714> [Helper Application ➔](<https://tally.so/r/m6oBZJ>)
+# ✉️ [Anonymous Feedback Form ➔](<https://tally.so/r/wdaYWz>)
+# <:modmail:1140971414296469546> ModMail
+We use ModMail to help manage support tickets between members and staff.
+
+If you need to get in touch with staff, you can open a ticket by sending a DM to <@1545091109917819041>. All available staff will be able to see and respond to your DMs sent to the bot. You can learn more about ModMail by typing `=help` in <#413114858029056030>.
+# <:staff_alert:1194537271970508920> Reporting
+If a member is being disruptive, we have a few available options.
+- Apps → Report this Message
+  - You can right click (or long press on mobile) a member's message, find the `Apps` menu, and then choose `Report this Message`.
+  - This sends us the message's content along with the member's info.
+- ModMail Ticket
+  - You can use ModMail tickets for reports about voice chat, member profiles, or issues that require screenshots / follow-up.
+- `!staffalert [optional text]`
+  - You can use this command in a DM with <@1541173397780697178> or any text channel.
+  - If used in a text channel, your command will be immediately deleted after it's sent.
+  - Mentioning the <@&295418997871214592> role directly is another alternative if you don't mind your alert staying up.
