@@ -4,7 +4,7 @@ pytz==2026.6
 mypy==2.4.1
 types-pytz==2026.6.0.20261206
 aiosqlite==0.22.1
-psycopg==3.3.9
-psycopg-pool==3.3.3
+psycopg==3.3.10
+psycopg-pool==3.3.4
 sqlalchemy==2.1.10
 sqlalchemy[asyncio]==2.1.10
