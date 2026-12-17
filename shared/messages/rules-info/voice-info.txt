@@ -1,0 +1,10 @@
+## 🔊  Voice Chat Guidelines
+Our rules apply to both text and voice chat. Here are some additional guidelines that are specific to our voice channels.
+### Respect all speakers
+Avoid talking over other people by allowing them to finish their sentences. Do not gender anyone based on their voice. Check or ask about someone's identity and pronouns before using gendered language towards them.
+### Do not participate while intoxicated
+To maintain a respectful and comfortable environment for all members, those who are drunk or under the influence of drugs are not permitted to join voice channels.
+### Report rule-breaking or suspicious activity
+Due to the nature of voice channels, staff may not always be present to oversee activity. We ask that members use our [reporting tools](<https://discord.com/channels/117664143837888519/1179263124948385913/1237507506964660426>) if someone is being disruptive.
+### Streaming
+We may give streaming permissions to Regulars upon request in {ch:#server-help}. To ensure member safety, we ask that members only share content on their screen, such as a game or drawing program. Due to Discord Terms of Service and copyright laws, streaming movies and television is prohibited.

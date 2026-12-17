@@ -1,0 +1,11 @@
+## Disciplinary and De-Escalation Systems
+**Timeout** - A private channel that restricts access to main channels. Users may be put in timeout after breaking the rules due to being provoked, crisis situations, inebriation, other scenarios where they have less control over their actions, or upon request. If you find yourself in such a situation, please reach out to staff for help.
+
+**Soft Warning** - This is a type of informal warning, and is essentially asking you to stop a specific behavior. If the behavior continues, it may be escalated to a hard warning.
+
+**Hard Warning** - This is a formal warning. Staff will reach out privately to a user, explain which rules they broke, and tell them they are receiving a hard warning. Hard warnings can be given instantly for hostile behavior, or if minor behaviors continue after someone has been told to stop. After someone has been given 1 hard warning, staff may discuss banning them for future infractions, on a case-by-case basis.
+
+**Ban** - A ban removes someone from the server, and will be discussed if someone breaks rules after receiving a hard warning, or for severe problems. All bans are discussed by staff.
+Staff discusses all hard warnings and bans individually, and we take context into account when making moderation decisions. For member privacy, we don’t share information about bans or warnings with other people, outside of what is posted to {ch:#action-log}. If you have a problem with how one of us has handled something, please let us know through our [Anonymous Feedback Form](<https://tally.so/r/wdaYWz>) or by contacting an Admin.
+
+If you need to alert staff of any issues, please ping all active staff by mentioning `@staff-alert`.
