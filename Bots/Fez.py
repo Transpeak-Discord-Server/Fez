@@ -21,6 +21,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from shared.transpeak_bot import TranspeakBot
+from extensions import optin
 
 class Fez(TranspeakBot):
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):

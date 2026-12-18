@@ -37,6 +37,10 @@ class Optin(commands.Cog):
         await channel.send(embed = optin_embed, view = UserOptin(self.bot, server))
         return
 
+    async def on_ready(self) -> None:
+        self.add_view(UserOptin(self.bot)) # Need server somehow...
+        print(f"Persistent views: {len(self.persistent_views)}")
+
     @app_commands.command()
     @permission_check(Level.LEAD)
     async def post_optin_info(self, interaction: discord.Interaction[TranspeakBot]) -> None:
@@ -49,7 +53,7 @@ class Optin(commands.Cog):
 # A discord.ui.View. This one is a select menu
 class UserOptin(ui.View):
     def __init__(self, bot: TranspeakBot, server: discord.Guild):
-        super().__init__()
+        super().__init__(timeout=None) # timeout=None makes it continue to listen even after the default duration of 3 minutes
         self.bot = bot
         self.server = server
 
