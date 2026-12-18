@@ -24,6 +24,7 @@ from shared.database import data
 from shared.database.MessageCountDAO import MessageCountDAO
 from shared.database.UserDAO import UserDAO
 from shared.transpeak_bot import TranspeakBot
+from shared.utils.errors import ConfigError
 from shared.utils.misc import require_server, get_member_or_user
 from shared.utils.permissions import permission_check, Level, has_permission
 
@@ -38,7 +39,7 @@ class MessageCount(commands.GroupCog):
     @app_commands.command()
     @permission_check(Level.REGISTERED)
     async def get(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member | None = None) -> None:
-        server = await require_server(interaction)
+        await require_server(interaction)
 
         interaction_user = interaction.user
         if isinstance(interaction_user, discord.User):
@@ -98,7 +99,7 @@ class MessageCount(commands.GroupCog):
             return self.ignore_messages_role
         ignore_messages_role = server.get_role(self.bot.config['rl_id']['ignore-messages'])
         if ignore_messages_role is None:
-            raise ValueError("Could not find ignore-messages role")
+            raise ConfigError("Could not find ignore-messages role")
         self.ignore_messages_role = ignore_messages_role
         return ignore_messages_role
 
