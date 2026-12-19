@@ -24,7 +24,7 @@ class Optin(commands.Cog):
         return channel
 
     # Construct and post the optin embed
-    async def post_optin_embed(self, channel: discord.TextChannel, server: discord.Guild) -> None:
+    async def post_optin_embed(self, channel: discord.TextChannel) -> None:
         embed_title = "Opt into channels"
         embed_colour = discord.Colour.green()
 
@@ -34,28 +34,22 @@ class Optin(commands.Cog):
             description = "Opt into channels by picking them from the list below!"
         )
 
-        await channel.send(embed = optin_embed, view = UserOptin(self.bot, server))
+        await channel.send(embed = optin_embed, view = UserOptin(self.bot))
         return
-
-    async def on_ready(self) -> None:
-        self.add_view(UserOptin(self.bot)) # Need server somehow...
-        print(f"Persistent views: {len(self.persistent_views)}")
 
     @app_commands.command()
     @permission_check(Level.LEAD)
     async def post_optin_info(self, interaction: discord.Interaction[TranspeakBot]) -> None:
-        server = await require_server(interaction)
         roles_channel = self.get_roles_channel()
 
-        await self.post_optin_embed(roles_channel, server)
+        await self.post_optin_embed(roles_channel)
         await interaction.response.send_message("Optin embed posted", ephemeral=True)
 
 # A discord.ui.View. This one is a select menu
 class UserOptin(ui.View):
-    def __init__(self, bot: TranspeakBot, server: discord.Guild):
+    def __init__(self, bot: TranspeakBot):
         super().__init__(timeout=None) # timeout=None makes it continue to listen even after the default duration of 3 minutes
         self.bot = bot
-        self.server = server
 
         self.set_options()
 
@@ -66,29 +60,29 @@ class UserOptin(ui.View):
     def set_options(self) -> None:
         opt_channels = self.bot.config["opt_channels"]
 
-        for channel in opt_channels:
-            if channel == "selfies": continue
+        if len(options) >= len(opt_channels): return
 
+        for channel in opt_channels:
             option = discord.SelectOption(label=channel)
             options.append(option)
 
     # Get a role from the rl_id list in bot config based on a specified role_name
-    def get_role(self, role_name: str) -> discord.Role:
+    def get_role(self, role_name: str, server: discord.Guild) -> discord.Role:
         role_ids = self.bot.config["rl_id"]
         id = role_ids[f"#{role_name}"]
-        role = self.server.get_role(id)
+        role = server.get_role(id)
 
         if role == None:
             raise ValueError(f"Could not find #{role_name} in bot config")
 
         return role
 
-    def get_regular_roles(self) -> list[discord.Role]:
+    def get_regular_roles(self, server: discord.Guild) -> list[discord.Role]:
         regular_only: list[str] = ["passing-advice", "fashion", "cosmetics", "politics"]
         regular_only_roles: list[discord.Role] = []
 
         for role_name in regular_only:
-            role = self.get_role(role_name)
+            role = self.get_role(role_name, server)
 
             regular_only_roles.append(role)
 
@@ -100,6 +94,7 @@ class UserOptin(ui.View):
         await interaction.response.defer(thinking=True)
 
         member: discord.User | discord.Member = interaction.user
+        server: discord.Guild = await require_server(interaction)
 
         if not isinstance(member, discord.Member):
             await interaction.response.send_message("Something went wrong. Please try again or contact a member of staff.", ephemeral=True)
@@ -110,9 +105,9 @@ class UserOptin(ui.View):
         response: str = ""
 
         for role in select.values:
-            roles_to_add.append(self.get_role(role))
+            roles_to_add.append(self.get_role(role, server))
 
-        regular_only: list[discord.Role] = self.get_regular_roles()
+        regular_only: list[discord.Role] = self.get_regular_roles(server)
         attempted_optins: list[discord.Role] = [x for x in roles_to_add if x in regular_only] # Optin roles that are regular only in roles_to_add. Only used if the user isn't a regular
         
         if len(attempted_optins) > 0 and not has_permission(member, Level.REGULAR):
@@ -123,7 +118,7 @@ class UserOptin(ui.View):
         already_opted: list[discord.Role] = [x for x in roles_to_add if x in user_roles]
         roles_to_add = list(set(roles_to_add) - set(already_opted))
 
-        await member.add_roles(*roles_to_add, reason = f"{member} opted into {selected}")
+        await member.add_roles(*roles_to_add, reason = f"{member} opted in to {selected}")
 
         if len(already_opted) > 0:
             response += f"\nYou are already opted into {", ".join(x.name for x in already_opted)}"
@@ -134,5 +129,10 @@ class UserOptin(ui.View):
         await interaction.followup.send(response, ephemeral=True)
         return
 
+async def setup_persistent_views(bot: TranspeakBot) -> None:
+    bot.add_view(UserOptin(bot))
+    print(f"Persistent views: {len(bot.persistent_views)}")
+
 async def setup(bot: TranspeakBot) -> None:
+    await setup_persistent_views(bot)
     await bot.add_cog(Optin(bot))
