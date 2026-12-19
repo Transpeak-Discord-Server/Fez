@@ -88,6 +88,9 @@ class UserOptin(ui.View):
 
         return regular_only_roles
 
+    def check_permissions(self) -> str:
+        response: str = ""
+
     # Logic for what happens when a user pick options from the select menu
     @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1, custom_id="optin")
     async def optin(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
@@ -118,14 +121,13 @@ class UserOptin(ui.View):
         already_opted: list[discord.Role] = [x for x in roles_to_add if x in user_roles]
         roles_to_add = list(set(roles_to_add) - set(already_opted))
 
-        await member.add_roles(*roles_to_add, reason = f"{member} opted in to {selected}")
-
         if len(already_opted) > 0:
             response += f"\nYou are already opted into {", ".join(x.name for x in already_opted)}"
 
         if len(roles_to_add) > 0:
             response += f"\n\nYou opted in to: {", ".join(x.name for x in roles_to_add)}"
 
+        await member.add_roles(*roles_to_add, reason = f"{member} opted in to {selected}")
         await interaction.followup.send(response, ephemeral=True)
         return
 
