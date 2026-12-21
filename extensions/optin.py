@@ -88,8 +88,17 @@ class UserOptin(ui.View):
 
         return regular_only_roles
 
-    def check_permissions(self) -> str:
+    # Check whether the user is a regular or not and edit the response depending on this
+    def check_permissions(self, member: discord.Member | discord.User, server: discord.Guild) -> str:
         response: str = ""
+        regular_only: list[discord.Role] = self.get_regular_roles(server)
+        attempted_optins: list[discord.Role] = [x for x in roles_to_add if x in regular_only] # Optin roles that are regular only in roles_to_add. Only used if the user isn't a regular
+        
+        if len(attempted_optins) > 0 and not has_permission(member, Level.REGULAR):
+            response += f"\nYou need to be a regular to opt into: {", ".join(x.name for x in attempted_optins)}"
+            roles_to_add = list(set(roles_to_add) - set(attempted_optins))
+
+        return response
 
     # Logic for what happens when a user pick options from the select menu
     @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1, custom_id="optin")
@@ -105,17 +114,11 @@ class UserOptin(ui.View):
 
         selected: str = ", ".join(f"#{x}" for x in select.values) # The roles the user selected in the select menu
         roles_to_add: list[discord.Role] = []
-        response: str = ""
 
         for role in select.values:
             roles_to_add.append(self.get_role(role, server))
 
-        regular_only: list[discord.Role] = self.get_regular_roles(server)
-        attempted_optins: list[discord.Role] = [x for x in roles_to_add if x in regular_only] # Optin roles that are regular only in roles_to_add. Only used if the user isn't a regular
-        
-        if len(attempted_optins) > 0 and not has_permission(member, Level.REGULAR):
-            response += f"\nYou need to be a regular to opt into: {", ".join(x.name for x in attempted_optins)}"
-            roles_to_add = list(set(roles_to_add) - set(attempted_optins))
+        response = self.check_permissions(member, server)
 
         user_roles: list[discord.Role] = interaction.user.roles
         already_opted: list[discord.Role] = [x for x in roles_to_add if x in user_roles]
