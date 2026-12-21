@@ -12,9 +12,12 @@ from shared.database import data
 optin_options: list[discord.SelectOption] = []
 optout_options: list[discord.SelectOption] = []
 
-class Optin(commands.Cog):
+class OptinGroup(app_commands.Group):
     def __init__(self, bot: TranspeakBot):
+        super().__init__()
+
         self.bot = bot
+        self.name = "optin"
 
     # Get the #roles channel
     def get_roles_channel(self) -> discord.TextChannel:
@@ -53,7 +56,7 @@ class Optin(commands.Cog):
     @app_commands.command()
     @permission_check(Level.STAFF)
     # This should work for now. In the future, it would be cool to make channel_name to a list of all available optin channels
-    async def optinban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel_name: str) -> None:
+    async def ban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel_name: str) -> None:
         await interaction.response.defer(thinking=True)
 
         try:
@@ -74,7 +77,7 @@ class Optin(commands.Cog):
     # Unban a user from an optin channel
     @app_commands.command()
     @permission_check(Level.STAFF)
-    async def optinunban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel_name: str) -> None:
+    async def unban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel_name: str) -> None:
         await interaction.response.defer(thinking=True)
 
         try:
@@ -325,4 +328,4 @@ def setup_persistent_views(bot: TranspeakBot) -> None:
 
 async def setup(bot: TranspeakBot) -> None:
     setup_persistent_views(bot)
-    await bot.add_cog(Optin(bot))
+    bot.tree.add_command(OptinGroup(bot))
