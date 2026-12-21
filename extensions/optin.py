@@ -38,6 +38,7 @@ class Optin(commands.Cog):
         await channel.send(embed = optin_embed, view = UserOptin(self.bot))
         return
 
+    # Command to post the optin embed
     @app_commands.command()
     @permission_check(Level.LEAD)
     async def post_optin_info(self, interaction: discord.Interaction[TranspeakBot]) -> None:
@@ -46,7 +47,7 @@ class Optin(commands.Cog):
         await self.post_optin_embed(roles_channel)
         await interaction.response.send_message("Optin embed posted", ephemeral=True)
 
-# A discord.ui.View. This one contains a select menu and two buttons
+# A discord.ui.View. This one contains a select menu and two buttons for opting in to channels
 class UserOptin(ui.View):
     def __init__(self, bot: TranspeakBot):
         super().__init__(timeout=None) # timeout=None makes it continue to listen even after the default duration of 3 minutes
@@ -133,6 +134,7 @@ class UserOptin(ui.View):
         await interaction.followup.send(embed = optin_embed, view = UserOptout(self.bot, interaction.user.roles), ephemeral=True)
         return
 
+    # Add the selected optin roles to the user
     async def add_optin_roles(self, interaction: discord.Interaction, selected_roles: list[str]) -> None:
         await interaction.response.defer(thinking=True, ephemeral=True)
         
@@ -192,6 +194,7 @@ class UserOptin(ui.View):
 
         return
 
+# A discord.ui.View. This one contains a select menu and one button for opting out from channels
 class UserOptout(ui.View):
     def __init__(self, bot: TranspeakBot, user_roles: list[discord.Role]):
         super().__init__()
@@ -204,6 +207,7 @@ class UserOptout(ui.View):
         self.optout.options = optout_options # Set the options in the select menu attached to the optout embed
         self.optout.max_values = len(optout_options) # Make it possible to select several optin roles at once
 
+    # Set the options that will be added to the select menu to whatever optin roles the user has
     def set_options(self) -> None:
         optin_names: list[str] = self.bot.config["opt_channels"]
         optins_in_user_roles: list[discord.Role] = get_optins_in_user(optin_names, self.user_roles)
@@ -214,11 +218,14 @@ class UserOptout(ui.View):
             option = discord.SelectOption(label=role.name)
             optout_options.append(option)
 
+    # A select menu. Remove the selected roles from the user
     @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1)
     async def optout(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
         await interaction.response.defer(thinking=True, ephemeral=True)
 
         server: discord.Guild = await require_server(interaction)
+
+        # Remove the # from the selected options. Otherwise, they'll get double # when used in the get_role function below
         sliced_selected: list[str] = [x[1:] for x in select.values]
         roles_to_remove: list[discord.Role] = [UserOptin.get_role(self, x, server) for x in sliced_selected]
         selected: str = ", ".join(select.values)
@@ -226,6 +233,7 @@ class UserOptout(ui.View):
         await interaction.user.remove_roles(*roles_to_remove, reason=f"Opted {interaction.user.name} from {selected}")
         await interaction.followup.send(f"You opted out from {selected}")
 
+    # A button. Remove all optin roles from the user
     @discord.ui.button(label="Opt out from all channels")
     async def optout_all(self, interaction: discord.Interaction[commands.Bot], button: ui.Button) -> None:
         await interaction.response.defer(thinking=True, ephemeral=True)
