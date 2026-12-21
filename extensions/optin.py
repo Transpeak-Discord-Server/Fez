@@ -6,6 +6,8 @@ from discord.ext import commands
 from shared.utils.permissions import permission_check, Level, has_permission
 from shared.transpeak_bot import TranspeakBot
 from shared.utils.misc import require_server
+from shared.database.OptinDAO import OptinDAO
+from shared.database import data
 
 optin_options: list[discord.SelectOption] = []
 optout_options: list[discord.SelectOption] = []
@@ -46,6 +48,50 @@ class Optin(commands.Cog):
 
         await self.post_optin_embed(roles_channel)
         await interaction.response.send_message("Optin embed posted", ephemeral=True)
+
+    # Ban a member from an optin channel
+    @app_commands.command()
+    @permission_check(Level.STAFF)
+    # This should work for now. In the future, it would be cool to make channel_name to a list of all available optin channels
+    async def optinban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel_name: str) -> None:
+        await interaction.response.defer(thinking=True)
+
+        try:
+            if channel_name not in self.bot.config["opt_channels"]:
+                await interaction.followup.send(f"{channel_name} is not a valid optin channel", ephemeral=True)
+                return
+
+            async with self.bot.database.get_session() as session:
+                optin_dao: OptinDAO = OptinDAO(session)
+                optin_ban: data.Optinban = await optin_dao.add_optin_ban(user.id, channel_name)
+
+            await interaction.followup.send(f"Added optin ban for {user} in #{optin_ban.channel_name}")
+
+        except Exception as e:
+            print(e)
+            await interaction.followup.send(f"Something went wrong. It may be that the user is already banned from opting in to #{channel_name}", ephemeral=True)
+
+    # Unban a user from an optin channel
+    @app_commands.command()
+    @permission_check(Level.STAFF)
+    async def optinunban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel_name: str) -> None:
+        await interaction.response.defer(thinking=True)
+
+        try:
+            if channel_name not in self.bot.config["opt_channels"]:
+                await interaction.followup.send(f"{channel_name} is not a valid optin channel", ephemeral=True)
+                return
+
+            async with self.bot.database.get_session() as session:
+               optin_dao: OptinDAO = OptinDAO(session)
+
+               await optin_dao.remove_optin_ban(user.id, channel_name)
+
+            await interaction.followup.send(f"Removed optin ban for {user} in #{channel_name}")
+
+        except Exception as e:
+            print(e)
+            await interaction.followup.send(f"Something went wrong. It may be that the user is not banned from opting in to #{channel_name}", ephemeral=True)
 
 # A discord.ui.View. This one contains a select menu and two buttons for opting in to channels
 class UserOptin(ui.View):
@@ -120,6 +166,22 @@ class UserOptin(ui.View):
 
         return response
 
+    # Check if the user is optin banned from any channels and adjust the response
+    async def check_optin_ban(self, user_id: int, server: discord.Guild) -> str:
+        async with self.bot.database.get_session() as session:
+            optin_dao: OptinDAO = OptinDAO(session)
+            result: list[data.Optinban] = await optin_dao.get_optin_bans(user_id)
+
+        response: str = ""
+        optin_bans: list[discord.Role] = [self.get_role(x.channel_name, server) for x in result]
+        attempted_optins: list[discord.Role] = [x for x in self.roles_to_add if x in optin_bans]
+        self.roles_to_add = list(set(self.roles_to_add) - set(attempted_optins))
+
+        if len(result) > 0:
+            response += f"\nCould not opt in to channels you are banned from: {", ".join(f"#{x.channel_name}" for x in result)}"
+
+        return response
+
     # Construct and post the optout embed
     async def post_optout_embed(self, interaction: discord.Interaction) -> None:
         embed_title = "Opt out from channels"
@@ -149,6 +211,7 @@ class UserOptin(ui.View):
             self.roles_to_add.append(self.get_role(role, server))
 
         response = self.check_permissions(member, server)
+        response += await self.check_optin_ban(interaction.user.id, server)
         response += self.check_already_present_optins(interaction)
 
         if len(self.roles_to_add) > 0:
