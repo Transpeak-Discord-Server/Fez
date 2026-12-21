@@ -124,6 +124,7 @@ class Timeout(commands.Cog):
         async with self.bot.database.get_session() as session:
             role_dao = RoleDAO(session)
             new_roles = await role_dao.get_saved_roles(user.id, server)
+            await role_dao.clear_saved_roles(user.id)
 
         new_roles.extend(user.roles)
         new_roles.remove(timeout_role)
