@@ -32,7 +32,7 @@ class Optin(commands.Cog):
         optin_embed = discord.Embed(
             title = embed_title,
             colour = embed_colour,
-            description = "Opt in to channels by picking them from the list below."
+            description = "Opt in to channels by picking them from the list below. To opt out, click the opt out button below and follow the instructions."
         )
 
         await channel.send(embed = optin_embed, view = UserOptin(self.bot))
@@ -208,6 +208,8 @@ class UserOptout(ui.View):
         optin_names: list[str] = self.bot.config["opt_channels"]
         optins_in_user_roles: list[discord.Role] = get_optins_in_user(optin_names, self.user_roles)
 
+        if len(optout_options) >= len(optins_in_user_roles): return
+
         for role in optins_in_user_roles:
             option = discord.SelectOption(label=role.name)
             optout_options.append(option)
@@ -216,12 +218,22 @@ class UserOptout(ui.View):
     async def optout(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
         await interaction.response.defer(thinking=True, ephemeral=True)
 
-        server = await require_server(interaction)
+        server: discord.Guild = await require_server(interaction)
         sliced_selected: list[str] = [x[1:] for x in select.values]
         roles_to_remove: list[discord.Role] = [UserOptin.get_role(self, x, server) for x in sliced_selected]
         selected: str = ", ".join(select.values)
 
         await interaction.user.remove_roles(*roles_to_remove, reason=f"Opted {interaction.user.name} from {selected}")
+        await interaction.followup.send(f"You opted out from {selected}")
+
+    @discord.ui.button(label="Opt out from all channels")
+    async def optout_all(self, interaction: discord.Interaction[commands.Bot], button: ui.Button) -> None:
+        await interaction.response.defer(thinking=True, ephemeral=True)
+
+        optin_in_user_roles: list[discord.Role] = get_optins_in_user(self.bot.config["opt_channels"], interaction.user.roles)
+        selected: str = ", ".join(x.name for x in optin_in_user_roles)
+
+        await interaction.user.remove_roles(*optin_in_user_roles, reason=f"Opted {interaction.user.name} from {selected}")
         await interaction.followup.send(f"You opted out from {selected}")
 
 # Get the optin roles present in a user's roles. Returns an empty list if there are none
