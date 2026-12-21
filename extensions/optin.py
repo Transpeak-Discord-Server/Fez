@@ -118,11 +118,9 @@ class UserOptin(ui.View):
 
         return response
 
-    # Logic for what happens when a user pick options from the select menu
-    @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1, custom_id="optin")
-    async def optin(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
+    async def add_optin_roles(self, interaction: discord.Interaction, selected_roles: list[discord.Role]) -> None:
         await interaction.response.defer(thinking=True, ephemeral=True)
-
+        
         member: discord.User | discord.Member = interaction.user
         server: discord.Guild = await require_server(interaction)
 
@@ -130,9 +128,7 @@ class UserOptin(ui.View):
             await interaction.followup.send("Something went wrong. Please try again or contact a member of staff.", ephemeral=True)
             return
 
-        selected: str = ", ".join(f"#{x}" for x in select.values) # The roles the user selected in the select menu
-
-        for role in select.values:
+        for role in selected_roles:
             self.roles_to_add.append(self.get_role(role, server))
 
         response = self.check_permissions(member, server)
@@ -140,10 +136,28 @@ class UserOptin(ui.View):
 
         if len(self.roles_to_add) > 0:
             response += f"\n\nYou opted in to: {", ".join(x.name for x in self.roles_to_add)}"
+
+        selected: str = ", ".join(f"#{x}" for x in self.roles_to_add)
         
         await member.add_roles(*self.roles_to_add, reason = f"{member} opted in to {selected}")
         await interaction.followup.send(response, ephemeral=True)
         return
+
+    # Logic for what happens when a user pick options from the select menu
+    @discord.ui.select(cls=ui.Select, placeholder="Pick an option", min_values=1, custom_id="optin")
+    async def optin(self, interaction: discord.Interaction[commands.Bot], select: ui.Select) -> None:
+        await self.add_optin_roles(interaction, select.values)
+
+    @discord.ui.button(label="Opt in to all channels", custom_id="optin_all")
+    async def optin_all(self, interaction: discord.Interaction[commands.Bot], button: ui.Button):
+        optin_roles: list[str] = self.bot.config["opt_channels"]
+
+        # Copying old optin logic. Opting into these roles must be a concious choice
+        for role in optin_roles:
+            if role in ["plurality", "neurodivergent", "physical-disabilities", "alterhuman", "politics"]:
+                optin_roles.remove(role)
+
+        await self.add_optin_roles(interaction, optin_roles)
 
 # Makes the views persistent, i.e you can interact with the optin select menu even after the bot has restarted
 def setup_persistent_views(bot: TranspeakBot) -> None:
