@@ -8,9 +8,11 @@ from shared.transpeak_bot import TranspeakBot
 from shared.utils.misc import require_server
 from shared.database.OptinDAO import OptinDAO
 from shared.database import data
+from shared.config import Config
 
 optin_options: list[discord.SelectOption] = []
 optout_options: list[discord.SelectOption] = []
+optinban_options: list[app_commands.Choice] = []
 
 class OptinGroup(app_commands.Group):
     def __init__(self, bot: TranspeakBot):
@@ -53,48 +55,49 @@ class OptinGroup(app_commands.Group):
         await interaction.response.send_message("Optin embed posted", ephemeral=True)
 
     # Ban a member from an optin channel
+    @app_commands.choices(channel = optinban_options)
     @app_commands.command()
     @permission_check(Level.STAFF)
-    # This should work for now. In the future, it would be cool to make channel_name to a list of all available optin channels
-    async def ban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel_name: str) -> None:
-        await interaction.response.defer(thinking=True)
-
+    async def ban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel: app_commands.Choice[str]) -> None:
         try:
-            if channel_name not in self.bot.config["opt_channels"]:
-                await interaction.followup.send(f"{channel_name} is not a valid optin channel", ephemeral=True)
+            await interaction.response.defer(thinking=True)
+
+            if channel.value not in self.bot.config["opt_channels"]:
+                await interaction.followup.send(f"{channel.name} is not a valid optin channel", ephemeral=True)
                 return
 
             async with self.bot.database.get_session() as session:
                 optin_dao: OptinDAO = OptinDAO(session)
-                optin_ban: data.Optinban = await optin_dao.add_optin_ban(user.id, channel_name)
+                optin_ban: data.Optinban = await optin_dao.add_optin_ban(user.id, channel.value)
 
             await interaction.followup.send(f"Added optin ban for {user} in #{optin_ban.channel_name}")
 
         except Exception as e:
             print(e)
-            await interaction.followup.send(f"Something went wrong. It may be that the user is already banned from opting in to #{channel_name}", ephemeral=True)
+            await interaction.followup.send(f"Something went wrong. It may be that the user is already banned from opting in to #{channel.value}", ephemeral=True)
 
     # Unban a user from an optin channel
+    @app_commands.choices(channel = optinban_options)
     @app_commands.command()
     @permission_check(Level.STAFF)
-    async def unban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel_name: str) -> None:
-        await interaction.response.defer(thinking=True)
-
+    async def unban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel: app_commands.Choice[str]) -> None:
         try:
-            if channel_name not in self.bot.config["opt_channels"]:
-                await interaction.followup.send(f"{channel_name} is not a valid optin channel", ephemeral=True)
+            await interaction.response.defer(thinking=True)
+            
+            if channel.value not in self.bot.config["opt_channels"]:
+                await interaction.followup.send(f"{channel.name} is not a valid optin channel", ephemeral=True)
                 return
 
             async with self.bot.database.get_session() as session:
                optin_dao: OptinDAO = OptinDAO(session)
 
-               await optin_dao.remove_optin_ban(user.id, channel_name)
+               await optin_dao.remove_optin_ban(user.id, channel.value)
 
-            await interaction.followup.send(f"Removed optin ban for {user} in #{channel_name}")
+            await interaction.followup.send(f"Removed optin ban for {user} in {channel.name}")
 
         except Exception as e:
             print(e)
-            await interaction.followup.send(f"Something went wrong. It may be that the user is not banned from opting in to #{channel_name}", ephemeral=True)
+            await interaction.followup.send(f"Something went wrong. It may be that the user is not banned from opting in to {channel.name}", ephemeral=True)
 
 # A discord.ui.View. This one contains a select menu and two buttons for opting in to channels
 class UserOptin(ui.View):
@@ -321,11 +324,22 @@ def get_optins_in_user(optin_names: list[str], user_roles: list[discord.Role]) -
 
     return optins_in_user_roles
 
+# Set the ban/unban choices
+def set_choices() -> None:
+    opt_channels = Config.json_config["opt_channels"]
+
+    opt_channels.sort()
+
+    for channel_name in opt_channels:
+        choice = app_commands.Choice(name=f"#{channel_name}", value=channel_name)
+        optinban_options.append(choice)
+
 # Makes the views persistent, i.e you can interact with the optin select menu even after the bot has restarted
 def setup_persistent_views(bot: TranspeakBot) -> None:
     bot.add_view(UserOptin(bot))
     print(f"Persistent views: {len(bot.persistent_views)}")
 
 async def setup(bot: TranspeakBot) -> None:
+    set_choices()
     setup_persistent_views(bot)
     bot.tree.add_command(OptinGroup(bot))
