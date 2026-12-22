@@ -115,7 +115,7 @@ class OptinGroup(app_commands.Group):
 
             banned_channels: list[str] = [f"#{x.channel_name}" for x in optin_bans]
 
-            await interaction.followup.send(f"{user.display_name} is optin banned from the following channels: {", ".join(f"#{x}" for x in banned_channels)}")
+            await interaction.followup.send(f"{user.display_name} is optin banned from the following channels: {", ".join(x for x in banned_channels)}")
 
         except Exception as e:
             print(e)
