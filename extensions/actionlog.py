@@ -17,7 +17,7 @@
 import discord
 import re
 
-from discord import app_commands
+from discord import app_commands, ui
 from discord.ext import commands
 
 from shared.utils.permissions import permission_check, Level
@@ -89,6 +89,8 @@ class ActionLog(commands.Cog):
     @app_commands.command()
     @permission_check(Level.LEAD)
     async def actionlog(self, interaction: discord.Interaction[TranspeakBot], message_id: str, reason: str, censor: bool) -> None:
+        await interaction.response.defer(thinking=True, ephemeral=True)
+
         message = await self.get_action_message(interaction, int(message_id))
         action_embed = message.embeds[0]
         title = action_embed.title
@@ -103,8 +105,38 @@ class ActionLog(commands.Cog):
         formatted_timestamp = f"<t:{int(timestamp)}:D>"
         embed = self.construct_embed(title, user_name, formatted_timestamp, reason, url)
 
-        await interaction.channel.send(embed=embed)
-        return
+        await interaction.followup.send(content="Previewing Action Log submission. Looks good? Click a button below.\n\n*Waiting 20 seconds for a response.*", embed=embed, view=ActionLogOptions(self.bot, embed, interaction), ephemeral=True)
+
+class ActionLogOptions(ui.View):
+    def __init__(self, bot: TranspeakBot, embed: discord.Embed, interaction: discord.Interaction):
+        super().__init__(timeout=20)
+
+        self.bot = bot
+        self.embed = embed
+        self.interaction = interaction
+
+    def get_action_log_channel(self) -> discord.TextChannel:
+        channel_id = self.bot.config["ch_id"]["#action-log"]
+        channel = self.bot.get_channel(channel_id)
+
+        if not isinstance(channel, discord.TextChannel):
+            raise ConfigError("Could not find #action-log from config ID")
+
+        return channel
+
+    async def on_timeout(self) -> None:
+        await self.interaction.edit_original_response(content="Timed out. Action Log submission cancelled.", embed=None, view=None)
+
+    @ui.button(label="Yes", style=discord.ButtonStyle.green)
+    async def answer_yes(self, interaction: discord.Interaction[TranspeakBot], button: ui.Button) -> None:
+        action_log = self.get_action_log_channel()
+
+        await action_log.send(embed=self.embed)
+        await interaction.response.edit_message(content=f"Submitted to {action_log.mention}", embed=None, view=None)
+
+    @ui.button(label="No", style=discord.ButtonStyle.red)
+    async def answer_no(self, interaction: discord.Interaction[TranspeakBot], button: ui.Button) -> None:
+        await interaction.response.edit_message(content="Cancelled Action Log submission.", embed=None, view=None)
 
 async def setup(bot: TranspeakBot) -> None:
     await bot.add_cog(ActionLog(bot))
