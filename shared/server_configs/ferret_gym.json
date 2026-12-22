@@ -188,6 +188,7 @@
         "poc",
         "plurality"
     ],
+    "topic_requests_channel": "#staff-mod-logs",
     "topic_channels": [
         "#set-topic-light",
         "#set-topic",

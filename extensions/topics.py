@@ -50,7 +50,9 @@ class Topics(app_commands.Group):
         self.topic_channel_ids = [
             self.bot.config["ch_id"][c] for c in self.bot.config["topic_channels"]
         ]
-        self.request_channel_id = self.bot.config["ch_id"]["#staff-mod-logs"]
+        self.request_channel_id = self.bot.config["ch_id"][
+            self.bot.config["topic_requests_channel"]
+        ]
 
     @property
     def topic_channels(self) -> list[discord.TextChannel]:
