@@ -33,6 +33,7 @@ class ActionLog(commands.Cog):
 
         self.bot = bot
 
+    # Get the #bans-warnings channel and return it
     def get_bans_warnings_channel(self) -> discord.TextChannel:
         channel_id = self.bot.config["ch_id"]["#bans-warnings"]
         channel = self.bot.get_channel(channel_id)
@@ -42,12 +43,14 @@ class ActionLog(commands.Cog):
 
         return channel
 
+    # Censor a user's name. Include either the three first or only the first character of the username depending on its length
     def censor_name(self, user_name: str) -> str:
         shown_characters: str = user_name[:3] if len(user_name) > 3 else user_name[:1]
         censored_name: str = shown_characters + "\\*" * 4
 
         return censored_name
 
+    # Construct the action log embed
     def construct_embed(self, title: str, user_name: str, timestamp: datetime, reason: str, url: str, duration: datetime = None) -> discord.Embed:
         embed = discord.Embed(
             title=title,
@@ -70,6 +73,7 @@ class ActionLog(commands.Cog):
 
         return embed
 
+    # Get the log message from #bans-warnings
     async def get_action_message(self, interaction: discord.Interaction[TranspeakBot], message_id: int) -> discord.Message:
         try:
             bans_warnings = self.get_bans_warnings_channel()
@@ -86,6 +90,7 @@ class ActionLog(commands.Cog):
             await interaction.followup.send("Something went wrong. Contact a bot admin for more information.")
             return
 
+    # Command to post the action log submission. It posts a preview embed with two buttons (yes/no) for confirmation
     @app_commands.command()
     @permission_check(Level.LEAD)
     async def actionlog(self, interaction: discord.Interaction[TranspeakBot], message_id: str, reason: str, censor: bool) -> None:
@@ -93,20 +98,23 @@ class ActionLog(commands.Cog):
 
         message = await self.get_action_message(interaction, int(message_id))
         action_embed = message.embeds[0]
-        title = action_embed.title
-        author = action_embed.author.name
-        user_id = author.split(" ")[1]
-        user_id = user_id.lstrip(user_id[0]).rstrip(user_id[-1])
+        author = action_embed.author.name # John (12345678910111213)
+        user_id = author.split(" ")[1] # (12345678910111213)
+        user_id = user_id.lstrip(user_id[0]).rstrip(user_id[-1]) # 12345678910111213
         server = await require_server(interaction)
         user = await get_member_or_user(server, self.bot, int(user_id))
-        user_name = self.censor_name(user.name) if censor else user.name
-        url = message.jump_url
         timestamp = action_embed.timestamp.timestamp()
+
+        title = action_embed.title
+        user_name = self.censor_name(user.name) if censor else user.name
         formatted_timestamp = f"<t:{int(timestamp)}:D>"
+        url = message.jump_url
+
         embed = self.construct_embed(title, user_name, formatted_timestamp, reason, url)
 
         await interaction.followup.send(content="Previewing Action Log submission. Looks good? Click a button below.\n\n*Waiting 20 seconds for a response.*", embed=embed, view=ActionLogOptions(self.bot, embed, interaction), ephemeral=True)
 
+# The UI view for the yes/no buttons
 class ActionLogOptions(ui.View):
     def __init__(self, bot: TranspeakBot, embed: discord.Embed, interaction: discord.Interaction):
         super().__init__(timeout=20)
@@ -115,6 +123,7 @@ class ActionLogOptions(ui.View):
         self.embed = embed
         self.interaction = interaction
 
+    # Get the #action-log channel
     def get_action_log_channel(self) -> discord.TextChannel:
         channel_id = self.bot.config["ch_id"]["#action-log"]
         channel = self.bot.get_channel(channel_id)
@@ -124,9 +133,11 @@ class ActionLogOptions(ui.View):
 
         return channel
 
+    # When the view times out, edit the message and say the action log submission was cancelled
     async def on_timeout(self) -> None:
         await self.interaction.edit_original_response(content="Timed out. Action Log submission cancelled.", embed=None, view=None)
 
+    # The yes button. Send the embed to #action-log
     @ui.button(label="Yes", style=discord.ButtonStyle.green)
     async def answer_yes(self, interaction: discord.Interaction[TranspeakBot], button: ui.Button) -> None:
         action_log = self.get_action_log_channel()
@@ -134,6 +145,7 @@ class ActionLogOptions(ui.View):
         await action_log.send(embed=self.embed)
         await interaction.response.edit_message(content=f"Submitted to {action_log.mention}", embed=None, view=None)
 
+    # The no button. Cancel the action log submission and edit the message
     @ui.button(label="No", style=discord.ButtonStyle.red)
     async def answer_no(self, interaction: discord.Interaction[TranspeakBot], button: ui.Button) -> None:
         await interaction.response.edit_message(content="Cancelled Action Log submission.", embed=None, view=None)
