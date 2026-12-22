@@ -70,7 +70,7 @@ class OptinGroup(app_commands.Group):
                 optin_dao: OptinDAO = OptinDAO(session)
                 optin_ban: data.Optinban = await optin_dao.add_optin_ban(user.id, channel.value)
 
-            await interaction.followup.send(f"Added optin ban for {user} in #{optin_ban.channel_name}")
+            await interaction.followup.send(f"Added optin ban for {user.display_name} in #{optin_ban.channel_name}")
 
         except Exception as e:
             print(e)
@@ -83,9 +83,9 @@ class OptinGroup(app_commands.Group):
     async def unban(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, channel: app_commands.Choice[str]) -> None:
         try:
             await interaction.response.defer(thinking=True)
-            
+
             if channel.value not in self.bot.config["opt_channels"]:
-                await interaction.followup.send(f"{channel.name} is not a valid optin channel", ephemeral=True)
+                await interaction.followup.send(f"**{channel.name}** is not a valid optin channel", ephemeral=True)
                 return
 
             async with self.bot.database.get_session() as session:
@@ -93,11 +93,33 @@ class OptinGroup(app_commands.Group):
 
                await optin_dao.remove_optin_ban(user.id, channel.value)
 
-            await interaction.followup.send(f"Removed optin ban for {user} in {channel.name}")
+            await interaction.followup.send(f"Removed optin ban for {user.display_name} in {channel.name}")
 
         except Exception as e:
             print(e)
             await interaction.followup.send(f"Something went wrong. It may be that the user is not banned from opting in to {channel.name}", ephemeral=True)
+
+    @app_commands.command()
+    @permission_check(Level.STAFF)
+    async def get_bans(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member) -> None:
+        try:
+            await interaction.response.defer(thinking=True)
+
+            async with self.bot.database.get_session() as session:
+                optin_dao: OptinDAO = OptinDAO(session)
+                optin_bans: list[data.Optinban] = await optin_dao.get_optin_bans(user.id)
+
+            if len(optin_bans) == 0:
+                await interaction.followup.send(f"{user.display_name} does not have any optin bans.")
+                return
+
+            banned_channels: list[str] = [f"#{x.channel_name}" for x in optin_bans]
+
+            await interaction.followup.send(f"{user.display_name} is optin banned from the following channels: {", ".join(f"#{x}" for x in banned_channels)}")
+
+        except Exception as e:
+            print(e)
+            await interaction.followup.send("Something went wrong. Contact a bot admin for more information.")
 
 # A discord.ui.View. This one contains a select menu and two buttons for opting in to channels
 class UserOptin(ui.View):
