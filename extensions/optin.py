@@ -86,7 +86,16 @@ class OptinGroup(app_commands.Group):
                 optin_dao: OptinDAO = OptinDAO(session)
                 optin_ban: data.Optinban = await optin_dao.add_optin_ban(user.id, channel.value)
 
-            await interaction.followup.send(f"Added optin ban for {user.display_name} in #{optin_ban.channel_name}")
+            role_id: int = self.bot.config["rl_id"][channel.name]
+            banned_role: discord.Role = interaction.guild.get_role(role_id)
+            response: str = f"Added optin ban for {user.display_name} in #{optin_ban.channel_name}. "
+
+            if banned_role in user.roles:
+                await user.remove_roles(banned_role)
+
+                response += "The role has also been removed from the user's roles."
+
+            await interaction.followup.send(response)
 
         except Exception as e:
             print(e)
