@@ -1,0 +1,132 @@
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+import discord
+from discord import app_commands
+from shared.transpeak_bot import TranspeakBot
+from shared.utils.permissions import permission_check, Level
+
+
+async def set_topic(channel: discord.TextChannel, topic: str) -> None:
+    _ = await channel.edit(topic="Topic: " + topic)
+    _ = await channel.send(f'**Channel Topic Updated!**\nNew topic: "{topic}"')
+
+
+class RequestView(discord.ui.View):
+    channel: discord.TextChannel
+    topic: str
+
+    def __init__(self, channel: discord.TextChannel, topic: str) -> None:
+        super().__init__()
+        self.channel = channel
+        self.topic = topic
+
+    @discord.ui.button(label="Apply Topic", style=discord.ButtonStyle.success)
+    async def apply_topic(
+        self, interaction: discord.Interaction, _button: discord.ui.Button[RequestView]
+    ) -> None:
+        await set_topic(self.channel, self.topic)
+        if interaction.message:
+            await interaction.message.delete()
+
+    @discord.ui.button(label="Dismiss Topic", style=discord.ButtonStyle.red)
+    async def dismiss_topic(
+        self, interaction: discord.Interaction, _button: discord.ui.Button[RequestView]
+    ) -> None:
+        if interaction.message:
+            await interaction.message.delete()
+
+
+class Topics(app_commands.Group):
+    topic_channel_ids: list[int]
+    request_channel_id: int
+    bot: TranspeakBot
+
+    def __init__(self, bot: TranspeakBot):
+        super().__init__()
+        self.bot = bot
+
+        self.topic_channel_ids = [
+            self.bot.config["ch_id"][c] for c in self.bot.config["topic_channels"]
+        ]
+        self.request_channel_id = self.bot.config["ch_id"]["#staff-mod-logs"]
+
+    @property
+    def topic_channels(self) -> list[discord.TextChannel]:
+        topic_channels: list[discord.TextChannel] = []
+        for id in self.topic_channel_ids:
+            channel = self.bot.get_channel(id)
+            if isinstance(channel, discord.TextChannel):
+                topic_channels.append(channel)
+        return topic_channels
+
+    @property
+    def request_channel(self) -> discord.TextChannel:
+        channel = self.bot.get_channel(self.request_channel_id)
+        assert isinstance(channel, discord.TextChannel)
+        return channel
+
+    def create_request_embed(
+        self,
+        author: discord.User | discord.Member,
+        channel: discord.TextChannel,
+        topic: str,
+    ) -> discord.Embed:
+        return (
+            discord.Embed(title="New Topic Requested")
+            .add_field(name="Topic", value=topic)
+            .add_field(name="Channel", value=channel.mention)
+            .set_author(name=author.display_name, icon_url=author.display_avatar)
+        )
+
+    @app_commands.command()
+    @permission_check(Level.STAFF)
+    async def set(
+        self,
+        interaction: discord.Interaction[TranspeakBot],
+        topic: str,
+        channel: discord.TextChannel | None,
+    ) -> None:
+        _ = await interaction.response.defer(thinking=True, ephemeral=True)
+
+        if channel is None and isinstance(interaction.channel, discord.TextChannel):
+            channel = interaction.channel
+
+        if channel and channel in self.topic_channels:
+            await set_topic(channel, topic)
+            await interaction.followup.send("Channel topic set!", ephemeral=True)
+        else:
+            await interaction.followup.send(
+                "Not a channel that can have it's topic set!", ephemeral=True
+            )
+
+    @app_commands.command()
+    @permission_check(Level.REGISTERED)
+    async def request(
+        self,
+        interaction: discord.Interaction[TranspeakBot],
+        topic: str,
+        channel: discord.TextChannel | None,
+    ) -> None:
+        _ = await interaction.response.defer(thinking=True, ephemeral=True)
+
+        if channel is None and isinstance(interaction.channel, discord.TextChannel):
+            channel = interaction.channel
+
+        if channel and channel in self.topic_channels:
+            _ = await self.request_channel.send(
+                embed=self.create_request_embed(interaction.user, channel, topic),
+                view=RequestView(channel, topic),
+            )
+            await interaction.followup.send(
+                "Your request has been sent to staff", ephemeral=True
+            )
+        else:
+            await interaction.followup.send(
+                "Not a channel that can have it's topic set!", ephemeral=True
+            )
+
+
+async def setup(bot: TranspeakBot) -> None:
+    bot.tree.add_command(Topics(bot))

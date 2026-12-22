@@ -46,7 +46,8 @@ class Main:
         'extensions.kick',
         'extensions.venting_void',
         'extensions.reminders',
-        'extensions.temporary_ban'
+        'extensions.temporary_ban',
+        'extensions.topics',
     ]
 
     intents = discord.Intents.all()
