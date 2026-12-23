@@ -1,0 +1,10 @@
+# {emoji:minecraft_heart} Minecraft Server
+We host a 24/7 Minecraft server (Java 1.21.8) for Regulars and above.
+- Difficulty: Normal
+- PVP: On in the Nether only
+- Type: Vanilla-like survival with a separate creative world
+- Rules: Same as Transpeak, plus no griefing or stealing
+### How to Join
+1. Be verified (500 messages and 24 hours since joining)
+2. Connect to `mc.transpeak.org` in Minecraft
+3. When it asks to enter a code, send a DM to {usr:minecraft_bridge}

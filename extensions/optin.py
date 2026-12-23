@@ -1,3 +1,19 @@
+# Fez/TransBot - A Discord.py bot for Transpeak
+# Copyright (C) 2026 Fez project contributors
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 import discord
 
 from discord import app_commands, ui
@@ -70,7 +86,16 @@ class OptinGroup(app_commands.Group):
                 optin_dao: OptinDAO = OptinDAO(session)
                 optin_ban: data.Optinban = await optin_dao.add_optin_ban(user.id, channel.value)
 
-            await interaction.followup.send(f"Added optin ban for {user.display_name} in #{optin_ban.channel_name}")
+            role_id: int = self.bot.config["rl_id"][channel.name]
+            banned_role: discord.Role = interaction.guild.get_role(role_id)
+            response: str = f"Added optin ban for {user.display_name} in #{optin_ban.channel_name}. "
+
+            if banned_role in user.roles:
+                await user.remove_roles(banned_role)
+
+                response += "The role has also been removed from the user's roles."
+
+            await interaction.followup.send(response)
 
         except Exception as e:
             print(e)

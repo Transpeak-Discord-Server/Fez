@@ -21,7 +21,6 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from shared.transpeak_bot import TranspeakBot
-from extensions import optin
 
 class Fez(TranspeakBot):
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):
@@ -49,7 +48,8 @@ class Main:
         'extensions.optin',
         'extensions.reminders',
         'extensions.temporary_ban',
-        'extensions.actionlog'
+        'extensions.actionlog',
+        'extensions.info_messages'
     ]
 
     intents = discord.Intents.all()
