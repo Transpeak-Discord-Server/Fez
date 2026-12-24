@@ -40,7 +40,9 @@ class RequestView(discord.ui.View):
 
 class Topics(app_commands.Group):
     topic_channel_ids: list[int]
+    topic_channels_: list[discord.TextChannel] | None = None
     request_channel_id: int
+    request_channel_: discord.TextChannel | None = None
     bot: TranspeakBot
 
     def __init__(self, bot: TranspeakBot):
@@ -56,18 +58,23 @@ class Topics(app_commands.Group):
 
     @property
     def topic_channels(self) -> list[discord.TextChannel]:
-        topic_channels: list[discord.TextChannel] = []
-        for id in self.topic_channel_ids:
-            channel = self.bot.get_channel(id)
-            if isinstance(channel, discord.TextChannel):
-                topic_channels.append(channel)
-        return topic_channels
+        if self.topic_channels_ is None:
+            self.topic_channels_ = []
+            for id in self.topic_channel_ids:
+                channel = self.bot.get_channel(id)
+                if isinstance(channel, discord.TextChannel):
+                    self.topic_channels_.append(channel)
+
+        return self.topic_channels_
 
     @property
     def request_channel(self) -> discord.TextChannel:
-        channel = self.bot.get_channel(self.request_channel_id)
-        assert isinstance(channel, discord.TextChannel)
-        return channel
+        if self.request_channel_ is None:
+            channel = self.bot.get_channel(self.request_channel_id)
+            assert isinstance(channel, discord.TextChannel)
+            self.request_channel_ = channel
+
+        return self.request_channel_
 
     def create_request_embed(
         self,
