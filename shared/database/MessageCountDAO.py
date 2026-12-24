@@ -29,8 +29,10 @@ class MessageCountDAO:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def get_top_10(self) -> list[data.User]:
+    async def get_top_10(self, historic: bool) -> list[data.User]:
         user_select = select(tables.User).order_by(desc(tables.User.message_count)).limit(10)
+        if not historic:
+            user_select = user_select.where(tables.User.active == True)
         result = (await self.session.execute(user_select)).scalars()
         return [UserDAO.db_to_data_user(user) for user in result]
 
