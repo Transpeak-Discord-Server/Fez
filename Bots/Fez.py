@@ -28,7 +28,6 @@ from shared.database.UserDAO import UserDAO
 class Fez(TranspeakBot):
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):
         super().__init__(bot_extensions, intents, **kwargs)
-        print(intents.members)
 
     async def catch_up_membership(self) -> None:
         actives: set[int] = set()
@@ -43,7 +42,7 @@ class Fez(TranspeakBot):
             db_actives = await user_dao.get_all_ids_by_active(True)
             db_inactives = await user_dao.get_all_ids_by_active(False)
             await user_dao.bulk_set_active(db_actives - actives, False)
-            await user_dao.bulk_set_active(actives.union(db_inactives), True)
+            await user_dao.bulk_set_active(actives & db_inactives, True)
 
 
 
@@ -53,7 +52,6 @@ class Fez(TranspeakBot):
         await self.catch_up_membership()
 
     async def on_member_join(self, member: discord.Member) -> None:
-        print(f"{member.name} joined {member.guild.name}")
         async with self.database.get_session() as session:
             user_dao = UserDAO(session)
             _ = await user_dao.update_user(member.id, active=True)
