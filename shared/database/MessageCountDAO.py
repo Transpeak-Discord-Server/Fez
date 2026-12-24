@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-from sqlalchemy import select, desc
+from sqlalchemy import func, select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.database import data, tables
@@ -40,3 +40,10 @@ class MessageCountDAO:
         user_select = select(tables.MessageCountWeek).where(tables.MessageCountWeek.week==get_week()).order_by(desc(tables.MessageCountWeek.count)).limit(10)
         result = (await self.session.execute(user_select)).scalars()
         return [data.MessageCountWeek(user.user_id, user.week, user.count) for user in result]
+    
+    async def get_rank(self, user_id: int, historic: bool) -> int:
+        select_count = select(tables.User.message_count).where(tables.User.id == user_id).scalar_subquery()
+        select_rank = select(func.count() + 1).select_from(tables.User).where(tables.User.message_count > select_count)
+        if not historic:
+            select_rank = select_rank.where(tables.User.active == True)
+        return (await self.session.execute(select_rank)).scalar_one()
