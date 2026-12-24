@@ -26,6 +26,7 @@ class User:
     message_count: int
     under_18: bool
     reg_banned: bool
+    active: bool
     bio: Optional[str]
     last_seen: Optional[datetime]
     last_message: Optional[str]

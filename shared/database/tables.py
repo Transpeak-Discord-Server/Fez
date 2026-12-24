@@ -55,6 +55,7 @@ class User(Base):
     message_count: Mapped[int] = mapped_column(Integer)
     under_18: Mapped[bool] = mapped_column(Boolean)
     reg_banned: Mapped[bool] = mapped_column(Boolean)
+    active: Mapped[bool] = mapped_column(Boolean)
     bio: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     last_seen: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     last_message: Mapped[Optional[str]] = mapped_column(String, nullable=True)
