@@ -44,8 +44,6 @@ class Fez(TranspeakBot):
             await user_dao.bulk_set_active(db_actives - actives, False)
             await user_dao.bulk_set_active(actives & db_inactives, True)
 
-
-
     @override
     async def on_ready(self) -> None:
         await super().on_ready()
@@ -60,7 +58,6 @@ class Fez(TranspeakBot):
         async with self.database.get_session() as session:
             user_dao = UserDAO(session)
             _ = await user_dao.update_user(member.id, active=False)
-
 
 class Main:
 
