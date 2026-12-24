@@ -157,7 +157,7 @@ class MessageCount(commands.GroupCog):
     @app_commands.command()
     @app_commands.describe(historic='Include users who are not in the server')
     @permission_check(Level.REGISTERED)
-    async def rank(self, interaction: discord.Interaction[TranspeakBot], historic: bool = False, user: discord.Member | None = None) -> None:
+    async def rank(self, interaction: discord.Interaction[TranspeakBot], user: discord.Member | None = None, historic: bool = False) -> None:
         _ = await interaction.response.defer(thinking=True)
 
         interaction_user = interaction.user
