@@ -104,17 +104,18 @@ class MessageCount(commands.GroupCog):
         return ignore_messages_role
 
     @app_commands.command()
+    @app_commands.describe(historic='Include users who are not in the server')
     @permission_check(Level.REGISTERED)
-    async def top_10(self, interaction: discord.Interaction[TranspeakBot]) -> None:
+    async def top_10(self, interaction: discord.Interaction[TranspeakBot], historic: bool = False) -> None:
         server = await require_server(interaction)
 
         await interaction.response.defer(thinking=True)
 
         async with self.bot.database.get_session() as session:
             msg_count_dao = MessageCountDAO(session)
-            top_10_users = await msg_count_dao.get_top_10()
+            top_10_users = await msg_count_dao.get_top_10(historic)
 
-        top_10_msg = f"**Top 10 users by message count:**\n"
+        top_10_msg = f"**{"Historic " if historic else ""}Top 10 users by message count:**\n"
 
         for x, user_data in enumerate(top_10_users):
             user = await get_member_or_user(server, self.bot, user_data.id)
