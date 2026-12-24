@@ -77,3 +77,8 @@ class Event:
     fire_time: datetime
     type: EventType
     data: dict[Any, Any]
+
+@dataclass
+class Optinban:
+    user_id: int
+    channel_name: str
