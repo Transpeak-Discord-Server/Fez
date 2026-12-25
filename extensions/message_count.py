@@ -104,17 +104,18 @@ class MessageCount(commands.GroupCog):
         return ignore_messages_role
 
     @app_commands.command()
+    @app_commands.describe(historic='Include users who are not in the server')
     @permission_check(Level.REGISTERED)
-    async def top_10(self, interaction: discord.Interaction[TranspeakBot]) -> None:
+    async def top_10(self, interaction: discord.Interaction[TranspeakBot], historic: bool = False) -> None:
         server = await require_server(interaction)
 
         await interaction.response.defer(thinking=True)
 
         async with self.bot.database.get_session() as session:
             msg_count_dao = MessageCountDAO(session)
-            top_10_users = await msg_count_dao.get_top_10()
+            top_10_users = await msg_count_dao.get_top_10(historic)
 
-        top_10_msg = f"**Top 10 users by message count:**\n"
+        top_10_msg = f"**{"Historic " if historic else ""}Top 10 users by message count:**\n"
 
         for x, user_data in enumerate(top_10_users):
             user = await get_member_or_user(server, self.bot, user_data.id)
@@ -152,6 +153,29 @@ class MessageCount(commands.GroupCog):
             top_10_msg += f"**{x + 1}.** {user_name} - {user_data.count:,}{its_you}\n"
 
         await interaction.followup.send(top_10_msg)
+
+    @app_commands.command()
+    @app_commands.describe(historic='Include users who are not in the server')
+    @permission_check(Level.REGISTERED)
+    async def rank(self, interaction: discord.Interaction[TranspeakBot], user: discord.Member | None = None, historic: bool = False) -> None:
+        _ = await interaction.response.defer(thinking=True)
+
+        interaction_user = interaction.user
+        if isinstance(interaction_user, discord.User):
+            _ = await interaction.followup.send("Something went wrong. Please try again.")
+            return
+
+        if user is not None and user.id != interaction_user.id and not has_permission(interaction_user, Level.STAFF):
+            _ = await interaction.followup.send("You do not have permission to get the rank of other users.")
+            return
+
+        if user is None: user = interaction_user
+
+        async with self.bot.database.get_session() as session:
+            msg_count_dao = MessageCountDAO(session)
+            rank = await msg_count_dao.get_rank(user.id, historic)
+
+        await interaction.followup.send(f"**{"Historically " if historic else ""}{user.display_name} is rank**: {rank}")
 
 
     async def check_verified(self, server: discord.Guild, message: discord.Message, user_info: data.User) -> None:
