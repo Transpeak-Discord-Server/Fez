@@ -16,7 +16,9 @@
 
 import datetime
 
-from sqlalchemy import select, update, delete
+from collections.abc import Iterable
+
+from sqlalchemy import select, true, update, delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,9 +37,9 @@ class UserDAO:
 
     @staticmethod
     def db_to_data_user(user: User) -> data.User:
-        return data.User(user.id, user.message_count, user.under_18, user.reg_banned, user.bio, user.last_seen, user.last_message)
+        return data.User(user.id, user.message_count, user.under_18, user.reg_banned, user.active, user.bio, user.last_seen, user.last_message)
 
-    async def new_user(self, user_id: int, *, message_count: int | MISSING = MISSING, under_18: bool | MISSING = MISSING, reg_banned: bool | MISSING = MISSING, bio: str | None | MISSING = MISSING, last_seen: datetime.datetime | None | MISSING = MISSING, last_message: str | None | MISSING = MISSING) -> data.User:
+    async def new_user(self, user_id: int, *, message_count: int | MISSING = MISSING, under_18: bool | MISSING = MISSING, reg_banned: bool | MISSING = MISSING, active: bool | MISSING = MISSING, bio: str | None | MISSING = MISSING, last_seen: datetime.datetime | None | MISSING = MISSING, last_message: str | None | MISSING = MISSING) -> data.User:
         existing_user = await self.get_user_info(user_id)
         if existing_user is not None: return existing_user
 
@@ -47,6 +49,8 @@ class UserDAO:
             under_18 = False
         if reg_banned is MISSING:
             reg_banned = False
+        if active is MISSING:
+            active = True
         if bio is MISSING:
             bio = None
         if last_seen is MISSING:
@@ -54,11 +58,11 @@ class UserDAO:
         if last_message is MISSING:
             last_message = None
 
-        user_insert = insert(User).returning(User).values(id=user_id, message_count=message_count, under_18=under_18, reg_banned=reg_banned, bio=bio, last_seen=last_seen, last_message=last_message)
+        user_insert = insert(User).returning(User).values(id=user_id, message_count=message_count, under_18=under_18, reg_banned=reg_banned, active=active, bio=bio, last_seen=last_seen, last_message=last_message)
         user = (await self.session.execute(user_insert)).scalar_one()
         return self.db_to_data_user(user)
 
-    async def update_user(self, user_id: int, *, message_count: int | MISSING = MISSING, under_18: bool | MISSING = MISSING, reg_banned: bool | MISSING = MISSING, bio: str | None | MISSING = MISSING, last_seen: datetime.datetime | None | MISSING = MISSING, last_message: str | None | MISSING = MISSING) -> data.User:
+    async def update_user(self, user_id: int, *, message_count: int | MISSING = MISSING, under_18: bool | MISSING = MISSING, reg_banned: bool | MISSING = MISSING, active: bool | MISSING = MISSING, bio: str | None | MISSING = MISSING, last_seen: datetime.datetime | None | MISSING = MISSING, last_message: str | None | MISSING = MISSING) -> data.User:
         existing_user = await self.get_user_info(user_id)
         if not existing_user:
             user = await self.new_user(user_id, message_count=message_count, under_18=under_18, reg_banned=reg_banned, bio=bio, last_seen=last_seen, last_message=last_message)
@@ -71,6 +75,8 @@ class UserDAO:
             user_update = user_update.values(under_18=under_18)
         if reg_banned is not MISSING:
             user_update = user_update.values(reg_banned=reg_banned)
+        if active is not MISSING:
+            user_update = user_update.values(active=active)
         if bio is not MISSING:
             user_update = user_update.values(bio=bio)
         if last_seen is not MISSING:
@@ -124,6 +130,13 @@ class UserDAO:
     async def un_reg_ban(self, user_id: int) -> data.User:
         return await self.update_user(user_id, reg_banned=False)
 
+    async def set_active(self, user_id: int, active: bool) -> data.User:
+        return await self.update_user(user_id, active=active)
+
+    async def bulk_set_active(self, user_ids: Iterable[int], active: bool) -> None:
+        for id in user_ids:
+            _ = await self.set_active(id, active)
+
     async def set_bio(self, user_id: int, bio: str | None) -> data.User:
         return await self.update_user(user_id, bio=bio)
 
@@ -138,6 +151,10 @@ class UserDAO:
         user = (await self.session.execute(user_select)).scalar()
         if not user: return None
         return self.db_to_data_user(user)
+
+    async def get_all_ids_by_active(self, active: bool) -> set[int]:
+        ids_select = select(User.id).where(User.active == active)
+        return set((await self.session.execute(ids_select)).scalars())
 
     async def get_watchlist(self, user_id: int) -> str | None:
         watchlist_select = select(Watchlist).where(Watchlist.user_id == user_id)

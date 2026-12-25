@@ -20,11 +20,44 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
+from typing import override
+
 from shared.transpeak_bot import TranspeakBot
+from shared.database.UserDAO import UserDAO
 
 class Fez(TranspeakBot):
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):
         super().__init__(bot_extensions, intents, **kwargs)
+
+    async def catch_up_membership(self) -> None:
+        actives: set[int] = set()
+        for guild in self.guilds:
+            for member in guild.members:
+                actives.add(member.id)
+
+        db_actives: set[int]
+        db_inactives: set[int]
+        async with self.database.get_session() as session:
+            user_dao = UserDAO(session)
+            db_actives = await user_dao.get_all_ids_by_active(True)
+            db_inactives = await user_dao.get_all_ids_by_active(False)
+            await user_dao.bulk_set_active(db_actives - actives, False)
+            await user_dao.bulk_set_active(actives & db_inactives, True)
+
+    @override
+    async def on_ready(self) -> None:
+        await super().on_ready()
+        await self.catch_up_membership()
+
+    async def on_member_join(self, member: discord.Member) -> None:
+        async with self.database.get_session() as session:
+            user_dao = UserDAO(session)
+            _ = await user_dao.update_user(member.id, active=True)
+
+    async def on_member_remove(self, member: discord.Member) -> None:
+        async with self.database.get_session() as session:
+            user_dao = UserDAO(session)
+            _ = await user_dao.update_user(member.id, active=False)
 
 class Main:
 
