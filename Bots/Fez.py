@@ -48,6 +48,7 @@ class Main:
         'extensions.optin',
         'extensions.reminders',
         'extensions.temporary_ban',
+        'extensions.topics',
         'extensions.info_messages'
     ]
 
