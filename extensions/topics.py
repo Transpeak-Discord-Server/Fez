@@ -14,28 +14,43 @@ async def set_topic(channel: discord.TextChannel, topic: str) -> None:
 
 
 class RequestView(discord.ui.View):
-    channel: discord.TextChannel
-    topic: str
 
-    def __init__(self, channel: discord.TextChannel, topic: str) -> None:
-        super().__init__()
-        self.channel = channel
-        self.topic = topic
+    def __init__(self) -> None:
+        super().__init__(timeout=None)
 
-    @discord.ui.button(label="Apply Topic", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="Apply Topic", style=discord.ButtonStyle.success, custom_id="topics:apply")
     async def apply_topic(
         self, interaction: discord.Interaction, _button: discord.ui.Button[RequestView]
     ) -> None:
-        await set_topic(self.channel, self.topic)
-        if interaction.message:
-            await interaction.message.delete()
 
-    @discord.ui.button(label="Dismiss Topic", style=discord.ButtonStyle.red)
+        await interaction.response.defer()
+
+        if not interaction.message: return
+        fields = {
+            field.name: field.value
+            for field in interaction.message.embeds[0].fields
+            if field.name and field.value
+        }
+
+        topic = fields.get("Topic")
+        channel_str = fields.get("Channel")
+
+        if not topic or not channel_str: return
+
+        channel_id = int(channel_str.strip("<#>"))
+        channel = interaction.client.get_channel(channel_id)
+        if not isinstance(channel, discord.TextChannel): return
+
+        await set_topic(channel, topic)
+        await interaction.message.edit(view=None, content=f"*Topic approved by: {interaction.user.display_name}*")
+
+
+    @discord.ui.button(label="Dismiss Topic", style=discord.ButtonStyle.red, custom_id="topics:dismiss")
     async def dismiss_topic(
         self, interaction: discord.Interaction, _button: discord.ui.Button[RequestView]
     ) -> None:
         if interaction.message:
-            await interaction.message.delete()
+            await interaction.message.edit(view=None, content=f"*Topic denied by: {interaction.user.display_name}*")
 
 
 class Topics(app_commands.Group):
@@ -126,7 +141,7 @@ class Topics(app_commands.Group):
         if channel and channel in self.topic_channels:
             _ = await self.request_channel.send(
                 embed=self.create_request_embed(interaction.user, channel, topic),
-                view=RequestView(channel, topic),
+                view=RequestView(),
             )
             await interaction.followup.send(
                 "Your request has been sent to staff", ephemeral=True
@@ -138,4 +153,5 @@ class Topics(app_commands.Group):
 
 
 async def setup(bot: TranspeakBot) -> None:
+    bot.add_view(RequestView())
     bot.tree.add_command(Topics(bot))
