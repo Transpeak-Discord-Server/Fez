@@ -155,6 +155,14 @@ class StaffCommands(app_commands.Group):
             await interaction.response.send_message(file=discord.File(f, 'primrose_staff_command.gif'))
         return None
 
+    # Primrose #2
+    PRIMROSE2_IMAGE_PATH = os.path.join(PROJECT_PATH, 'private/images/primrose_t3.gif')
+
+    @app_commands.command()
+    async def primrose2(self, interaction: discord.Interaction[TranspeakBot]) -> None:
+        with open(self.PRIMROSE2_IMAGE_PATH, 'rb') as f:
+            await interaction.response.send_message(file=discord.File(f, 'primrose_t3_command.gif'))
+        return None
 
 async def setup(bot: TranspeakBot) -> None:
     bot.tree.add_command(StaffCommands(bot))
