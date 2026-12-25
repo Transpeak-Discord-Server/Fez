@@ -22,7 +22,7 @@ from shared.database.UserDAO import UserDAO
 from shared.database.WarnDAO import WarnDAO
 from shared.transpeak_bot import TranspeakBot
 from shared.utils.misc import format_time, require_server, get_week
-from shared.utils.permissions import permission_check, Level
+from shared.utils.permissions import permission_check, Level, has_permission
 
 
 class UserGroup(app_commands.Group):
@@ -139,6 +139,20 @@ class UserGroup(app_commands.Group):
             user_dao = UserDAO(session)
             await user_dao.un_reg_ban(user.id)
         await interaction.response.send_message("User is no longer registration banned.")
+        
+    @app_commands.command()
+    @permission_check(Level.REGISTERED)
+    async def set_bio(self, interaction:discord.Interaction[TranspeakBot], user: discord.User | discord.Member | None= None, bio: str | None= None) -> None :
+        await require_server(interaction)
+        interaction_user = interaction.user
+        if user is None: user = interaction_user
+        if user is not None and not has_permission(interaction_user, Level.STAFF):
+            await interaction.response.send_message("You do not have permission to set the bio of other users.")
+        async with self.bot.database.get_session() as session:
+            user_dao = UserDAO(session)
+            await user_dao.set_bio(user.id, bio)
+        await interaction.response.send_message("Bio updated.")
+        #putting this in in case a mod wants to change a bio that breaks rules or something? can remove if needed
 
     @app_commands.command()
     @permission_check(Level.STAFF)
