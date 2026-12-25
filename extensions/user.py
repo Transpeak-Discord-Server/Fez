@@ -155,6 +155,16 @@ class UserGroup(app_commands.Group):
         #putting this in in case a mod wants to change a bio that breaks rules or something? can remove if needed
 
     @app_commands.command()
+    @permission_check(Level.REGISTERED)
+    async def get_bio(self, interaction:discord.Interaction[TranspeakBot], user:discord.User | discord.Member | None = None):
+        interaction_user = interaction.user
+        if user is None: user = interaction_user
+        async with self.bot.database.get_session() as session:
+            user_dao = UserDAO(session)
+            bioMessage = await user_dao.get_bio(user.id)
+            await interaction.response.send_message(f"__{user.display_name}'s bio:__ \n" + bioMessage )
+    
+    @app_commands.command()
     @permission_check(Level.STAFF)
     async def set_under_18(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, under_18: bool) -> None:
         async with self.bot.database.get_session() as session:

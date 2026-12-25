@@ -123,7 +123,13 @@ class UserDAO:
 
     async def un_reg_ban(self, user_id: int) -> data.User:
         return await self.update_user(user_id, reg_banned=False)
-
+ 
+    async def get_bio(self, user_id: int) -> str:
+        bio_select = select(User.bio).where(User.id == user_id)
+        bio = (await self.session.execute(bio_select)).scalar()
+        #if not bio: return None
+        return bio
+        
     async def set_bio(self, user_id: int, bio: str | None) -> data.User:
         return await self.update_user(user_id, bio=bio)
 
