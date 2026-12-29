@@ -15,6 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import datetime
+import os
 from pathlib import Path
 
 import discord
@@ -37,10 +38,14 @@ env_file = load_dotenv(env_path)
 class Ban(commands.Cog):
 
     ban_msg_channel: discord.TextChannel | None = None
+    appeal_message: str
 
     def __init__(self, bot: TranspeakBot):
         self.bot = bot
-        self.appeal_message: str = bot.config['appeal_message']
+
+        file_path = Path(os.path.dirname(__file__))
+        with open(Path(file_path / ".." / "shared" / "messages" / self.bot.config['messages']['appeal'])) as file:
+            self.appeal_message = file.read()
 
 
     async def get_ban_embed(self, server: discord.Guild, ban_data: data.Ban) -> discord.Embed:

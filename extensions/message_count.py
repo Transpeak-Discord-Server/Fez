@@ -169,7 +169,7 @@ class MessageCount(commands.GroupCog):
                 await message.reply("You are now verified and can opt in to regular-only channels.")
 
     async def update_message_count(self, channel: discord.TextChannel | discord.VoiceChannel | discord.StageChannel | discord.Thread, server: discord.Guild, author: discord.User | discord.Member) -> None:
-        for ignored_channel in self.bot.config['ignored_channels']:
+        for ignored_channel in self.bot.config['msg_count_ignored_channels']:
             if self.bot.config['ch_id'][ignored_channel] == channel.id:
                 return
 

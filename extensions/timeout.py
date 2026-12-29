@@ -38,7 +38,7 @@ class Timeout(commands.Cog):
         self.timeout_role_id: int = self.bot.config['rl_id']['timeout']
 
         file_path = Path(os.path.dirname(__file__))
-        with open(Path(file_path / ".." / "shared" / "messages" / "timeout")) as file:
+        with open(Path(file_path / ".." / "shared" / "messages" / self.bot.config['messages']['timeout'])) as file:
             self.timeout_msg = file.read()
 
     async def add_timeout(self, user: discord.Member, server: discord.Guild, interaction: discord.Interaction[TranspeakBot]) -> None:

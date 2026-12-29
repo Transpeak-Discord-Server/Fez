@@ -24,7 +24,6 @@ from shared.transpeak_bot import TranspeakBot
 from shared.utils.misc import require_server
 from shared.database.OptinDAO import OptinDAO
 from shared.database import data
-from shared.config import Config
 
 optin_options: list[discord.SelectOption] = []
 optout_options: list[discord.SelectOption] = []
@@ -372,8 +371,8 @@ def get_optins_in_user(optin_names: list[str], user_roles: list[discord.Role]) -
     return optins_in_user_roles
 
 # Set the ban/unban choices
-def set_choices() -> None:
-    opt_channels = Config.json_config["opt_channels"]
+def set_choices(bot: TranspeakBot) -> None:
+    opt_channels = bot.config["opt_channels"]
 
     opt_channels.sort()
 
@@ -387,6 +386,6 @@ def setup_persistent_views(bot: TranspeakBot) -> None:
     print(f"Persistent views: {len(bot.persistent_views)}")
 
 async def setup(bot: TranspeakBot) -> None:
-    set_choices()
+    set_choices(bot)
     setup_persistent_views(bot)
     bot.tree.add_command(OptinGroup(bot))

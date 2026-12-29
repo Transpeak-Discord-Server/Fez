@@ -1,6 +1,9 @@
 # Fez
 Fez, TransBot, and ModMail Discord bots for the Transpeak Discord server.
 
+> [!NOTE]
+> TransBot is currently not active on Transpeak. Fez is taking on its previous functionality for now.
+
 ## Setup
 
 ### Windows
@@ -29,17 +32,19 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 4. Start a postgres server
+
 https://www.postgresql.org/docs/current/server-start.html
-5. Create a `.env` file and add bot tokens and database information
+5. Create a `.env` file and add bot tokens, config paths, and database information
 ```dotenv
 FEZ_TOKEN= # Fez's token
 TBOT_TOKEN= # TransBot's token
 MODMAIL_TOKEN= # ModMail's token
 BOT_CONFIG= # Path to bot config, relative to shared/
-DB_USERNAME= #username needed for db
-DB_PASSWORD= #password for the db
-DB_HOST= #hostname for the database
-DB_DATABASE= #name of the database
+SERVER_CONFIG= # Path to server-specific bot config, relative to shared/
+DB_USERNAME= # Username needed for db
+DB_PASSWORD= # Password for the db
+DB_HOST= # Hostname for the database
+DB_DATABASE= # Name of the database
 ```
 6. Create the `private` folder and add all private files to it
 

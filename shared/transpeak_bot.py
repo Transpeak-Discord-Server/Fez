@@ -13,7 +13,9 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
-
+import json
+import os
+from pathlib import Path
 from typing import Any
 
 import discord
@@ -21,10 +23,23 @@ from discord import app_commands, Interaction
 from discord.app_commands import AppCommandError
 from discord.ext import commands
 
-from shared.config import Config
 from shared.database.__main__ import get_database
 from shared.utils.errors import tree_error, command_error
+from dotenv import load_dotenv
 
+FILE_PATH = Path(os.path.dirname(__file__))
+env_file_path = FILE_PATH / ".." / ".env"
+load_dotenv(env_file_path)
+
+server_config = os.getenv("SERVER_CONFIG")
+if server_config is None:
+    raise ValueError("server config not found in .env file")
+server_config_str: str = server_config # to make type checkers happy
+
+bot_config = os.getenv("BOT_CONFIG")
+if bot_config is None:
+    raise ValueError("bot config not found in .env file")
+bot_config_str: str = bot_config # to make type checkers happy
 
 class TranspeakBotTree(app_commands.CommandTree):
     async def on_error(self, interaction: Interaction[Any], error: AppCommandError, /) -> None:
@@ -35,7 +50,8 @@ class TranspeakBot(commands.Bot):
     The bot in extensions can be typed as TranspeakBot (instead of commands.Bot) for easy access to the database."""
 
     database = get_database()
-    config = Config.json_config
+    server_config = json.load(open(os.path.join(FILE_PATH, server_config_str)))
+    config = json.load(open(os.path.join(FILE_PATH, bot_config_str)))
 
     def __init__(self, bot_extensions: list[str], intents: discord.Intents, **kwargs: Any):
         # noinspection PyTypeChecker

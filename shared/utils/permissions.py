@@ -22,13 +22,13 @@ import os
 
 from shared.utils.errors import UserPermissionsError
 from shared.utils.misc import get_ids, get_member_if_exists
+from shared.transpeak_bot import TranspeakBot
 
 CURRENT_PATH = os.path.dirname(__file__)
-from shared.config import Config
 from enum import Enum
 
-bot_config = Config.json_config
-rl_id = Config.json_config['rl_id']
+bot_config = TranspeakBot.config
+rl_id = bot_config['rl_id']
 
 class Level(Enum):
     REGISTERED = 0
