@@ -22,7 +22,7 @@ from discord.ext import commands
 
 from shared.utils.permissions import permission_check, Level
 from shared.transpeak_bot import TranspeakBot
-from shared.utils.errors import ConfigError
+from shared.utils.errors import ConfigError, SendUserError
 from shared.utils.misc import get_member_or_user, require_server
 
 from datetime import datetime
@@ -51,7 +51,7 @@ class ActionLog(commands.Cog):
         return censored_name
 
     # Construct the action log embed
-    def construct_embed(self, title: str, user_name: str, timestamp: datetime, reason: str, url: str, duration: datetime = None) -> discord.Embed:
+    def construct_embed(self, title: str, user_name: str, timestamp: datetime, reason: str, url: str, duration: datetime | None = None) -> discord.Embed:
         embed = discord.Embed(
             title=title,
             description='',
@@ -62,7 +62,12 @@ class ActionLog(commands.Cog):
             'Permanent Ban': 0xcf3a3a,
             'Temporary Ban': 0xd6712f
         }
-        embed.colour = colour_map[re.search(r'\b(Temporary Ban|Permanent Ban|Warning)\b', title).group()]
+
+        action_type = re.search(r'\b(Temporary Ban|Permanent Ban|Warning)\b', title)
+        if action_type is None:
+            raise SendUserError("The attached message doesn't seem to be an action I can log!")
+
+        embed.colour = colour_map[action_type.group()]
 
         embed.add_field(name="To", value=user_name, inline=True)
         embed.add_field(name="Time", value=timestamp, inline=True)
@@ -75,20 +80,17 @@ class ActionLog(commands.Cog):
 
     # Get the log message from #bans-warnings
     async def get_action_message(self, interaction: discord.Interaction[TranspeakBot], message_id: int) -> discord.Message:
+        bans_warnings = self.get_bans_warnings_channel()
         try:
-            bans_warnings = self.get_bans_warnings_channel()
             message = await bans_warnings.fetch_message(message_id)
-
             return message
 
         except (discord.errors.NotFound, discord.errors.HTTPException):
-            await interaction.followup.send(f"Invalid message ID from {bans_warnings.mention}")
-            return
+            raise SendUserError(f"Invalid message ID from {bans_warnings.mention}")
 
         except Exception as e:
             print(e)
-            await interaction.followup.send("Something went wrong. Contact a bot admin for more information.")
-            return
+            raise SendUserError("Something went wrong. Contact a bot admin for more information.")
 
     # Command to post the action log submission. It posts a preview embed with two buttons (yes/no) for confirmation
     @app_commands.command()
@@ -135,6 +137,8 @@ class ActionLogOptions(ui.View):
 
     # When the view times out, edit the message and say the action log submission was cancelled
     async def on_timeout(self) -> None:
+        response = await self.interaction.original_response()
+        if "Submitted to" in response.content or response.content == "Cancelled Action Log submission.": return
         await self.interaction.edit_original_response(content="Timed out. Action Log submission cancelled.", embed=None, view=None)
 
     # The yes button. Send the embed to #action-log

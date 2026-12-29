@@ -4,6 +4,8 @@ from sqlalchemy import select, insert, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.database import tables, data
+from shared.database.UserDAO import UserDAO
+
 
 class WarnDAO:
 
@@ -31,6 +33,8 @@ class WarnDAO:
         return [self.db_to_data_warn(x) for x in warns]
 
     async def add_warn(self, user_id: int, reason: str, issuer_id: int, timestamp: datetime, warn_type: data.WarnType) -> data.Warn:
+        await UserDAO(self.session).ensure_user(user_id)
+        await UserDAO(self.session).ensure_user(issuer_id)
         warn_insert = insert(tables.Warn).returning(tables.Warn).values(user_id=user_id, reason=reason, issuer_id=issuer_id, warn_timestamp=timestamp, warn_type=warn_type.value)
         warn = (await self.session.execute(warn_insert)).scalar()
         if not warn: raise RuntimeError("Could not insert warn.")
