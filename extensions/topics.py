@@ -9,8 +9,8 @@ from shared.utils.permissions import permission_check, Level
 
 
 async def set_topic(channel: discord.TextChannel, topic: str) -> None:
-    _ = await channel.edit(topic="Topic: " + topic)
-    _ = await channel.send(f'**Channel Topic Updated!**\nNew topic: "{topic}"')
+    await channel.edit(topic="Topic: " + topic)
+    await channel.send(f'**Channel Topic Updated!**\nNew topic: "{topic}"')
 
 
 class RequestView(discord.ui.View):
@@ -112,7 +112,7 @@ class Topics(app_commands.Group):
         topic: str,
         channel: discord.TextChannel | None,
     ) -> None:
-        _ = await interaction.response.defer(thinking=True, ephemeral=True)
+        await interaction.response.defer(thinking=True, ephemeral=True)
 
         if channel is None and isinstance(interaction.channel, discord.TextChannel):
             channel = interaction.channel
@@ -133,13 +133,13 @@ class Topics(app_commands.Group):
         topic: str,
         channel: discord.TextChannel | None,
     ) -> None:
-        _ = await interaction.response.defer(thinking=True, ephemeral=True)
+        await interaction.response.defer(thinking=True, ephemeral=True)
 
         if channel is None and isinstance(interaction.channel, discord.TextChannel):
             channel = interaction.channel
 
         if channel and channel in self.topic_channels:
-            _ = await self.request_channel.send(
+            await self.request_channel.send(
                 embed=self.create_request_embed(interaction.user, channel, topic),
                 view=RequestView(),
             )
