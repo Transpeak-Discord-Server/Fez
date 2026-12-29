@@ -16,6 +16,7 @@
 
 import discord
 from discord import app_commands
+from discord.ext import commands
 
 from shared.database import data
 from shared.database.UserDAO import UserDAO
@@ -25,7 +26,7 @@ from shared.utils.misc import format_time, require_server, get_week
 from shared.utils.permissions import permission_check, Level
 
 
-class UserGroup(app_commands.Group):
+class UserGroup(commands.GroupCog):
 
     def __init__(self, bot: TranspeakBot):
         super().__init__()
@@ -148,5 +149,17 @@ class UserGroup(app_commands.Group):
             await user_dao.set_user_over_18(user.id, under_18)
         await interaction.response.send_message("User under 18 value set.")
 
+    @commands.Cog.listener()
+    async def on_member_join(self, member: discord.Member) -> None:
+        async with self.bot.database.get_session() as session:
+            user_dao = UserDAO(session)
+            _ = await user_dao.update_user(member.id, active=True)
+
+    @commands.Cog.listener()
+    async def on_member_remove(self, member: discord.Member) -> None:
+        async with self.bot.database.get_session() as session:
+            user_dao = UserDAO(session)
+            _ = await user_dao.update_user(member.id, active=False)
+
 async def setup(bot: TranspeakBot) -> None:
-    bot.tree.add_command(UserGroup(bot))
+    bot.add_cog(UserGroup(bot))

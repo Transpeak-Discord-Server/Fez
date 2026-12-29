@@ -49,16 +49,6 @@ class Fez(TranspeakBot):
         await super().on_ready()
         await self.catch_up_membership()
 
-    async def on_member_join(self, member: discord.Member) -> None:
-        async with self.database.get_session() as session:
-            user_dao = UserDAO(session)
-            _ = await user_dao.update_user(member.id, active=True)
-
-    async def on_member_remove(self, member: discord.Member) -> None:
-        async with self.database.get_session() as session:
-            user_dao = UserDAO(session)
-            _ = await user_dao.update_user(member.id, active=False)
-
 class Main:
 
     FEZ_DIR = Path(__file__).resolve().parent
