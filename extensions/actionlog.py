@@ -27,6 +27,10 @@ from shared.utils.misc import get_member_or_user, require_server
 
 from datetime import datetime
 
+class NotActionMessage(SendUserError):
+    def __init__(self, *args: object):
+        self.user_message = "That message does not appear to be an action I can log!"
+
 class ActionLog(commands.Cog):
     def __init__(self, bot: TranspeakBot):
         super().__init__()
@@ -51,7 +55,7 @@ class ActionLog(commands.Cog):
         return censored_name
 
     # Construct the action log embed
-    def construct_embed(self, title: str, user_name: str, timestamp: datetime, reason: str, url: str, duration: datetime | None = None) -> discord.Embed:
+    def construct_embed(self, title: str, user_name: str, timestamp: str, reason: str, url: str, duration: datetime | None = None) -> discord.Embed:
         embed = discord.Embed(
             title=title,
             description='',
@@ -65,7 +69,7 @@ class ActionLog(commands.Cog):
 
         action_type = re.search(r'\b(Temporary Ban|Permanent Ban|Warning)\b', title)
         if action_type is None:
-            raise SendUserError("The attached message doesn't seem to be an action I can log!")
+            raise NotActionMessage()
 
         embed.colour = colour_map[action_type.group()]
 
@@ -90,7 +94,9 @@ class ActionLog(commands.Cog):
 
         except Exception as e:
             print(e)
-            raise SendUserError("Something went wrong. Contact a bot admin for more information.")
+            raise SendUserError()
+
+    author_regex = r"^([^()]+) \(([0-9]+)\)$"
 
     # Command to post the action log submission. It posts a preview embed with two buttons (yes/no) for confirmation
     @app_commands.command()
@@ -99,15 +105,27 @@ class ActionLog(commands.Cog):
         await interaction.response.defer(thinking=True, ephemeral=True)
 
         message = await self.get_action_message(interaction, int(message_id))
+
+        if not message.embeds: raise NotActionMessage()
         action_embed = message.embeds[0]
+
         author = action_embed.author.name # John (12345678910111213)
-        user_id = author.split(" ")[1] # (12345678910111213)
-        user_id = user_id.lstrip(user_id[0]).rstrip(user_id[-1]) # 12345678910111213
+        if author is None: raise NotActionMessage()
+
+        author_components = re.match(self.author_regex, author)
+        if author_components is None: raise NotActionMessage()
+
+        user_id = int(author_components.group(2))
         server = await require_server(interaction)
         user = await get_member_or_user(server, self.bot, int(user_id))
+        if user is None: raise SendUserError("Could not find user to log.")
+
+        if action_embed.timestamp is None: raise NotActionMessage()
         timestamp = action_embed.timestamp.timestamp()
 
         title = action_embed.title
+        if title is None: raise NotActionMessage()
+
         user_name = self.censor_name(user.name) if censor else user.name
         formatted_timestamp = f"<t:{int(timestamp)}:D>"
         url = message.jump_url
