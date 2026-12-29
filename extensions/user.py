@@ -162,4 +162,4 @@ class UserGroup(commands.GroupCog):
             _ = await user_dao.update_user(member.id, active=False)
 
 async def setup(bot: TranspeakBot) -> None:
-    bot.add_cog(UserGroup(bot))
+    await bot.add_cog(UserGroup(bot))
