@@ -145,9 +145,9 @@ class UserGroup(commands.GroupCog, group_name = "user"):
     async def set_bio(self, interaction:discord.Interaction[TranspeakBot], user: discord.User | discord.Member | None= None, bio: str | None= None) -> None :
         await require_server(interaction)
         interaction_user = interaction.user
-        if user is None: user = interaction_user
         if user is not None and not has_permission(interaction_user, Level.STAFF):
             await interaction.response.send_message("You do not have permission to set the bio of other users.")
+        if user is None: user = interaction_user
         async with self.bot.database.get_session() as session:
             user_dao = UserDAO(session)
             await user_dao.set_bio(user.id, bio)
