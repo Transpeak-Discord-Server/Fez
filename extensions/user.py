@@ -26,12 +26,11 @@ from shared.utils.misc import format_time, require_server, get_week
 from shared.utils.permissions import permission_check, Level, has_permission
 
 
-class UserGroup(commands.GroupCog):
+class UserGroup(commands.GroupCog, group_name = "user"):
 
     def __init__(self, bot: TranspeakBot):
         super().__init__()
         self.bot = bot
-        self.name = "user"
 
     @staticmethod
     async def build_info_embed(server: discord.Guild, user: discord.User | discord.Member, db_data: data.User | None, msg_count_week: int, msg_count_week_previous: int, wl: str | None, sc: str | None, warns: list[data.Warn]) -> discord.Embed:
@@ -157,12 +156,15 @@ class UserGroup(commands.GroupCog):
 
     @app_commands.command()
     @permission_check(Level.REGISTERED)
-    async def get_bio(self, interaction:discord.Interaction[TranspeakBot], user:discord.User | discord.Member | None = None):
+    async def get_bio(self, interaction:discord.Interaction[TranspeakBot], user:discord.User | discord.Member | None = None) -> None:
         interaction_user = interaction.user
         if user is None: user = interaction_user
         async with self.bot.database.get_session() as session:
             user_dao = UserDAO(session)
             bioMessage = await user_dao.get_bio(user.id)
+            if bioMessage is None:
+                await interaction.response.send_message(f"{user.display_name} has no bio set.")
+                return
             await interaction.response.send_message(f"__{user.display_name}'s bio:__ \n" + bioMessage )
     
     @app_commands.command()
