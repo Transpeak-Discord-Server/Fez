@@ -96,7 +96,7 @@ class ActionLog(commands.Cog):
             print(e)
             raise SendUserError()
 
-    author_regex = r"^([^()]+) \(([0-9]+)\)$"
+    author_regex = r"^(.+) \(([0-9]+)\)$"
 
     # Command to post the action log submission. It posts a preview embed with two buttons (yes/no) for confirmation
     @app_commands.command()
