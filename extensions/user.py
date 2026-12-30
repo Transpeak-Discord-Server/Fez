@@ -23,15 +23,14 @@ from shared.database.UserDAO import UserDAO
 from shared.database.WarnDAO import WarnDAO
 from shared.transpeak_bot import TranspeakBot
 from shared.utils.misc import format_time, require_server, get_week
-from shared.utils.permissions import permission_check, Level
+from shared.utils.permissions import permission_check, Level, has_permission
 
 
-class UserGroup(commands.GroupCog):
+class UserGroup(commands.GroupCog, group_name = "user"):
 
     def __init__(self, bot: TranspeakBot):
         super().__init__()
         self.bot = bot
-        self.name = "user"
 
     @staticmethod
     async def build_info_embed(server: discord.Guild, user: discord.User | discord.Member, db_data: data.User | None, msg_count_week: int, msg_count_week_previous: int, wl: str | None, sc: str | None, warns: list[data.Warn]) -> discord.Embed:
@@ -140,7 +139,34 @@ class UserGroup(commands.GroupCog):
             user_dao = UserDAO(session)
             await user_dao.un_reg_ban(user.id)
         await interaction.response.send_message("User is no longer registration banned.")
+        
+    @app_commands.command()
+    @permission_check(Level.REGISTERED)
+    async def set_bio(self, interaction:discord.Interaction[TranspeakBot], user: discord.User | discord.Member | None= None, bio: str | None= None) -> None :
+        await require_server(interaction)
+        interaction_user = interaction.user
+        if user is not None and not has_permission(interaction_user, Level.STAFF):
+            await interaction.response.send_message("You do not have permission to set the bio of other users.")
+        if user is None: user = interaction_user
+        async with self.bot.database.get_session() as session:
+            user_dao = UserDAO(session)
+            await user_dao.set_bio(user.id, bio)
+        await interaction.response.send_message("Bio updated.")
+        #putting this in in case a mod wants to change a bio that breaks rules or something? can remove if needed
 
+    @app_commands.command()
+    @permission_check(Level.REGISTERED)
+    async def get_bio(self, interaction:discord.Interaction[TranspeakBot], user:discord.User | discord.Member | None = None) -> None:
+        interaction_user = interaction.user
+        if user is None: user = interaction_user
+        async with self.bot.database.get_session() as session:
+            user_dao = UserDAO(session)
+            bioMessage = await user_dao.get_bio(user.id)
+            if bioMessage is None:
+                await interaction.response.send_message(f"{user.display_name} has no bio set.")
+                return
+            await interaction.response.send_message(f"__{user.display_name}'s bio:__ \n" + bioMessage )
+    
     @app_commands.command()
     @permission_check(Level.STAFF)
     async def set_under_18(self, interaction: discord.Interaction[TranspeakBot], user: discord.User | discord.Member, under_18: bool) -> None:
