@@ -28,7 +28,7 @@
         "#faq": 1024218456079482895,
         "#announcements": 1024218456079482896,
         "#roles": 1581778217453355098,
-        "#action-log": 1097958530612465704,
+        "#action-log": 1584982253761728563,
         "#general": 1024218456293388332,
         "#general-two": 1024218456293388333,
         "#general-over18-sfw": 1519697346277933246,
@@ -123,6 +123,7 @@
         "poc",
         "plurality"
     ],
+    "topic_requests_channel": "#staff-mod-logs",
     "topic_channels": [
         "#set-topic-light",
         "#set-topic",

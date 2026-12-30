@@ -48,7 +48,9 @@ class Main:
         'extensions.optin',
         'extensions.reminders',
         'extensions.temporary_ban',
-        'extensions.info_messages'
+        'extensions.topics',
+        'extensions.info_messages',
+        'extensions.actionlog'
     ]
 
     intents = discord.Intents.all()

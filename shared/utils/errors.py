@@ -27,6 +27,9 @@ class SendUserError(Exception):
     user_message: str
     ephemeral: bool = False
 
+    def __init__(self, message: str = "Something went wrong! Please contact a member of staff for help.", *args):
+        self.user_message = message
+
 
 class NotInServerError(AppCommandError, SendUserError):
 
@@ -78,6 +81,9 @@ async def tree_error(interaction: discord.Interaction[Any], error: Exception) ->
         error = new_error
     if isinstance(error, SendUserError):
         await send_user_error(error, interaction)
+    else:
+        user_error = SendUserError()
+        await send_user_error(user_error, interaction)
     print(error)
 
 async def command_error(ctx: commands.Context[Any], error: Exception) -> None:
@@ -87,4 +93,7 @@ async def command_error(ctx: commands.Context[Any], error: Exception) -> None:
         return
     if isinstance(error, SendUserError):
         await send_user_error(error, ctx)
+    else:
+        user_error = SendUserError()
+        await send_user_error(user_error, ctx)
     print(error)
