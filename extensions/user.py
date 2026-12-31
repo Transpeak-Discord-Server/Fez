@@ -221,21 +221,10 @@ class UserGroup(commands.GroupCog, group_name = "user"):
         ).add_field(
             name="ID", value=member.id
         ).add_field(
-            name="Created", value=f"{discord.utils.format_dt(member.created_at)} ({discord.utils.format_dt(member.created_at, style="R")})"
-        ).add_field(
-            name="",
-            inline=False,
-            value=f"[Avatar]({member.display_avatar}) | "
-                + f"[Reverse](https://imgops.com/{member.display_avatar}) | "
-                + f"[Search](https://google.com/search?q={quote_plus(member.display_name)}&udm=14)",
+            name="Created", value=f"{discord.utils.format_dt(member.created_at)}"
         )
-
-        channel = self.bot.get_channel(
-            int(self.bot.config["ch_id"][self.bot.config["logging_channels"]["join_leave"]])
-        )
-        if not isinstance(channel, discord.channel.TextChannel):
-            raise ConfigError("logging_channels.join_leave does not exist or is not messageable")
-        _ = await channel.send(embed=embed)
+        embed = self.add_links_to_embed(embed, member)
+        await self.send_leave_join_embed(embed)
 
     async def log_member_leave(self, member: discord.Member, message_count: int) -> None:
         embed: discord.Embed = discord.Embed(
@@ -249,25 +238,30 @@ class UserGroup(commands.GroupCog, group_name = "user"):
 
         joined_at = member.joined_at
         if joined_at: embed = embed.add_field(
-            name="Joined", value=f"{discord.utils.format_dt(joined_at)} ({discord.utils.format_dt(joined_at, style="R")})"
+            name="Joined", value=f"{discord.utils.format_dt(joined_at)}"
         )
 
-        embed = embed.add_field(
-            name="Messages", value=message_count
-        ).add_field(
-            name="",
-            inline=False,
-            value=f"[Avatar]({member.display_avatar}) | "
-                + f"[Reverse](https://imgops.com/{member.display_avatar}) | "
-                + f"[Search](https://google.com/search?q={quote_plus(member.display_name)}&udm=14)",
-        )
+        embed = embed.add_field(name="Messages", value=message_count)
+        embed = self.add_links_to_embed(embed, member)
+        await self.send_leave_join_embed(embed)
 
+    async def send_leave_join_embed(self, embed: discord.Embed) -> None:
         channel = self.bot.get_channel(
             int(self.bot.config["ch_id"][self.bot.config["logging_channels"]["join_leave"]])
         )
         if not isinstance(channel, discord.channel.TextChannel):
             raise ConfigError("logging_channels.join_leave does not exist or is not messageable")
         _ = await channel.send(embed=embed)
+
+    @staticmethod
+    def add_links_to_embed(embed: discord.Embed, member: discord.Member) -> discord.Embed:
+        return embed.add_field(
+            name="",
+            value=f"[Avatar]({member.display_avatar}) | "
+                + f"[Reverse](https://imgops.com/{member.display_avatar}) | "
+                + f"[Search](https://google.com/search?q={quote_plus(member.display_name)}&udm=14)",
+            inline=False,
+        )
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
