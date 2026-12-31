@@ -241,7 +241,13 @@ class UserGroup(commands.GroupCog, group_name = "user"):
             name="Joined", value=f"{discord.utils.format_dt(joined_at)}"
         )
 
-        embed = embed.add_field(name="Messages", value=message_count)
+        role_list = ", ".join(f"`{role.name}`" for role in member.roles[1:])
+        embed = embed.add_field(
+            name="Messages", value=message_count
+        ).add_field(
+            name="Roles", value=role_list if role_list else "None"
+        )
+
         embed = self.add_links_to_embed(embed, member)
         await self.send_leave_join_embed(embed)
 
