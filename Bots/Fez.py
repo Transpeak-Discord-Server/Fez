@@ -50,7 +50,8 @@ class Main:
         'extensions.temporary_ban',
         'extensions.topics',
         'extensions.info_messages',
-        'extensions.actionlog'
+        'extensions.actionlog',
+        'extensions.automod_alert'
     ]
 
     intents = discord.Intents.all()
