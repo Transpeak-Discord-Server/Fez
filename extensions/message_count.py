@@ -236,7 +236,7 @@ class MessageCount(commands.GroupCog):
         await self.check_verified(server, message, user_info)
 
         if count_updated and new_msg_count % 1000 == 0 and isinstance(channel, discord.TextChannel | discord.VoiceChannel):
-            await channel.send(f"**:trophy: {message.author.display_name} has reached {user_info.message_count:,} messages!**")
+            await channel.send(f"**:trophy: {message.author.display_name} has reached {new_msg_count:,} messages!**")
 
 
 
