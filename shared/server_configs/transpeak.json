@@ -104,6 +104,9 @@
         "#staff-orientation": 896813370773209139,
         "ticket-log": 1175185653231792170
     },
+    "logging_channels": {
+      "join_leave": "#staff-mod-logs"
+    },
     "nono_disable": [
         "plurality",
         "poc",

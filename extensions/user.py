@@ -14,6 +14,8 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+from urllib.parse import quote_plus
+
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -22,6 +24,7 @@ from shared.database import data
 from shared.database.UserDAO import UserDAO
 from shared.database.WarnDAO import WarnDAO
 from shared.transpeak_bot import TranspeakBot
+from shared.utils.errors import ConfigError
 from shared.utils.misc import format_time, require_server, get_week
 from shared.utils.permissions import permission_check, Level, has_permission
 
@@ -181,12 +184,18 @@ class UserGroup(commands.GroupCog, group_name = "user"):
         async with self.bot.database.get_session() as session:
             user_dao = UserDAO(session)
             _ = await user_dao.update_user(member.id, active=True)
+        await self.log_member_join(member)
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member) -> None:
+        message_count: int
         async with self.bot.database.get_session() as session:
             user_dao = UserDAO(session)
             _ = await user_dao.update_user(member.id, active=False)
+            member_info = await user_dao.get_user_info(member.id)
+            message_count = member_info.message_count if member_info else 0
+        await self.log_member_leave(member, message_count)
+
 
     async def catch_up_membership(self) -> None:
         actives: set[int] = set()
@@ -202,6 +211,63 @@ class UserGroup(commands.GroupCog, group_name = "user"):
             db_inactives = await user_dao.get_all_ids_by_active(False)
             await user_dao.bulk_set_active(db_actives - actives, False)
             await user_dao.bulk_set_active(actives & db_inactives, True)
+
+    async def log_member_join(self, member: discord.Member) -> None:
+        embed: discord.Embed = discord.Embed(
+            description=f"**{member.mention} ({member.name}) joined the server**\n",
+            colour=discord.Colour.green(),
+        ).set_thumbnail(
+            url=member.display_avatar
+        ).add_field(
+            name="ID", value=member.id
+        ).add_field(
+            name="Created", value=f"{discord.utils.format_dt(member.created_at)}"
+        )
+        embed = self.add_links_to_embed(embed, member)
+        await self.send_leave_join_embed(embed)
+
+    async def log_member_leave(self, member: discord.Member, message_count: int) -> None:
+        embed: discord.Embed = discord.Embed(
+            description=f"**{member.display_name} ({member.name}) left the server**\n",
+            colour=discord.Colour.red(),
+        ).set_thumbnail(
+            url=member.display_avatar
+        ).add_field(
+            name="ID", value=member.id
+        )
+
+        joined_at = member.joined_at
+        if joined_at: embed = embed.add_field(
+            name="Joined", value=f"{discord.utils.format_dt(joined_at)}"
+        )
+
+        role_list = ", ".join(f"`{role.name}`" for role in member.roles[1:])
+        embed = embed.add_field(
+            name="Messages", value=message_count
+        ).add_field(
+            name="Roles", value=role_list if role_list else "None"
+        )
+
+        embed = self.add_links_to_embed(embed, member)
+        await self.send_leave_join_embed(embed)
+
+    async def send_leave_join_embed(self, embed: discord.Embed) -> None:
+        channel = self.bot.get_channel(
+            int(self.bot.config["ch_id"][self.bot.config["logging_channels"]["join_leave"]])
+        )
+        if not isinstance(channel, discord.channel.TextChannel):
+            raise ConfigError("logging_channels.join_leave does not exist or is not messageable")
+        _ = await channel.send(embed=embed)
+
+    @staticmethod
+    def add_links_to_embed(embed: discord.Embed, member: discord.Member) -> discord.Embed:
+        return embed.add_field(
+            name="",
+            value=f"[Avatar]({member.display_avatar}) | "
+                + f"[Reverse](https://imgops.com/{member.display_avatar}) | "
+                + f"[Search](https://google.com/search?q={quote_plus(member.display_name)}&udm=14)",
+            inline=False,
+        )
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
