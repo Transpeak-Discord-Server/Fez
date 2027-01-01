@@ -162,11 +162,11 @@ class MessageCount(commands.GroupCog):
 
         interaction_user = interaction.user
         if isinstance(interaction_user, discord.User):
-            _ = await interaction.followup.send("Something went wrong. Please try again.")
+            await interaction.followup.send("Something went wrong. Please try again.")
             return
 
         if user is not None and user.id != interaction_user.id and not has_permission(interaction_user, Level.STAFF):
-            _ = await interaction.followup.send("You do not have permission to get the rank of other users.")
+            await interaction.followup.send("You do not have permission to get the rank of other users.")
             return
 
         if user is None: user = interaction_user
@@ -192,26 +192,28 @@ class MessageCount(commands.GroupCog):
                 await author.add_roles(regular_role)
                 await message.reply("You are now verified and can opt in to regular-only channels.")
 
-    async def update_message_count(self, channel: discord.TextChannel | discord.VoiceChannel | discord.StageChannel | discord.Thread, server: discord.Guild, author: discord.User | discord.Member) -> None:
+    async def update_message_count(self, channel: discord.TextChannel | discord.VoiceChannel | discord.StageChannel | discord.Thread, server: discord.Guild, author: discord.User | discord.Member) -> bool:
         for ignored_channel in self.bot.config['ignored_channels']:
             if self.bot.config['ch_id'][ignored_channel] == channel.id:
-                return
+                return False
 
         permission_channel: discord.TextChannel | discord.VoiceChannel | discord.StageChannel | ForumChannel
         if isinstance(channel, discord.Thread):
             permission_channel_ = channel.parent
-            if permission_channel_ is None: return
+            if permission_channel_ is None: return False
             permission_channel = permission_channel_
         else:
             permission_channel = channel
 
         ignore_messages_role = self.get_ignore_messages_role(server)
         ignore_overwrites = permission_channel.overwrites_for(ignore_messages_role)
-        if not ignore_overwrites.is_empty(): return
+        if not ignore_overwrites.is_empty(): return False
 
         async with self.bot.database.get_session() as session:
             user_dao = UserDAO(session)
             await user_dao.increment_message_count(author.id)
+
+        return True
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
@@ -228,12 +230,13 @@ class MessageCount(commands.GroupCog):
             user_dao = UserDAO(session)
             user_info = await user_dao.set_last_message(message.author.id, message.content)
 
-        await self.update_message_count(channel, server, message.author)
+        count_updated = await self.update_message_count(channel, server, message.author)
+        new_msg_count = user_info.message_count + 1 if count_updated else user_info.message_count
 
         await self.check_verified(server, message, user_info)
 
-        if user_info.message_count % 1000 == 0 and isinstance(channel, discord.TextChannel | discord.VoiceChannel):
-            await channel.send(f"**:trophy: {message.author.display_name} has reached {user_info.message_count:,} messages!**")
+        if count_updated and new_msg_count % 1000 == 0 and isinstance(channel, discord.TextChannel | discord.VoiceChannel):
+            await channel.send(f"**:trophy: {message.author.display_name} has reached {new_msg_count:,} messages!**")
 
 
 
