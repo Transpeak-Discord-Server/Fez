@@ -24,32 +24,29 @@ class AutoModAlert(commands.Cog):
     def __init__(self, bot: TranspeakBot):
         self.bot = bot
 
+        self.automod_rule_ids: list[int] = []
+        for rule in self.bot.config['automod_alert_rules']:
+            self.automod_rule_ids.append(self.bot.config['automod_id'][rule])
+
     @commands.Cog.listener()
-    async def on_message(self, message: discord.Message) -> None:
+    async def on_automod_action(self, event: discord.AutoModAction) -> None:
+        if event.action.type != discord.AutoModRuleActionType.send_alert_message: return
+        if event.rule_id not in self.automod_rule_ids: return
+
         staff_mod_logs = self.bot.get_channel(self.bot.config['ch_id']['#staff-mod-logs'])
         if not isinstance(staff_mod_logs, discord.TextChannel): return
 
-        transpeak = message.guild
-        if transpeak is None: return
-        staff_alert = transpeak.get_role(self.bot.config['rl_id']['staff-alert'])
+        if event.channel_id == staff_mod_logs.id: return
+
+        server = event.guild
+        staff_alert = server.get_role(self.bot.config['rl_id']['staff-alert'])
         if staff_alert is None: return
 
-        message_embeds = message.embeds
-        if not message_embeds: return
+        message_trigger = event.matched_content or "Unknown, check AutoMod message"
+        user = event.member
+        user_mention = user.mention if user else "A user"
 
-        message_channel = message.channel
-        if message_channel != staff_mod_logs: return
-
-        embed = message_embeds[0]
-
-        if embed.type != "auto_moderation_message": return  # type: ignore[comparison-overlap]
-
-        fields = embed.fields
-        if not fields: return
-
-        if fields[0].value not in self.bot.config['automod_alert_rules']: return
-
-        await staff_mod_logs.send(f"{staff_alert.mention} Discord AutoMod blocked a message, please investigate!")
+        await staff_mod_logs.send(f"{staff_alert.mention}, {user_mention} said the following blocked content: \"{message_trigger}\" Please investigate!")
 
 async def setup(bot: TranspeakBot) -> None:
     await bot.add_cog(AutoModAlert(bot))
